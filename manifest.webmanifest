@@ -1,0 +1,26 @@
+{
+  "name": "Fruto de la tierra",
+  "short_name": "Fruto",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F3EEE3",
+  "theme_color": "#2F4A3A",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
