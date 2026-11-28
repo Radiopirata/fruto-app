@@ -8,6 +8,7 @@ Prototipo funcional de la app para encontrar café de especialidad, fincas de pe
 |---|---|---|
 | Pantallas y diseño | Este repositorio (`index.html`, `styles.css`, `app.js`) | Claude, a pedido tuyo |
 | Cafés, fincas, asociaciones, historias y lecciones | Supabase, tablas `lugares`, `historias`, `lecciones`, `departamentos` | Tú, desde el Table Editor |
+| Guía de métodos de preparación | Supabase, tabla `metodos` | Tú, desde el Table Editor |
 | Lugares que propone la gente | Supabase, tabla `propuestas` | Llegan desde la app; tú los revisas |
 | Perfil, catas y guardados | Por ahora, en el celular de cada persona | La persona |
 | Límites de municipios | `municipios.geojson` (DANE, MGN 2018) | Fijo |
@@ -23,6 +24,18 @@ Prototipo funcional de la app para encontrar café de especialidad, fincas de pe
 6. Para ocultar un lugar sin borrarlo, cambia `publicado` a `false`.
 
 La app toma los cambios la próxima vez que se abre.
+
+## Lecciones
+
+Cada lección tiene una `categoria`: `grano` (Del grano a la taza), `catar`, `preparar`, `comprar` o `gente`. El orden dentro de cada categoría lo da `orden`. Los párrafos van en `parrafos` y las listas en `puntos`.
+
+## Versión web
+
+Es el mismo código. En pantallas de 960 px o más, la navegación pasa arriba, Hoy se divide en dos columnas, el mapa muestra la lista al lado y las fichas se abren como ventanas centradas.
+
+## Ajustes del prototipo
+
+En Perfil, al final, puedes cambiar la tipografía de los títulos y la pregunta de inicio para probar opciones.
 
 ## Pendiente
 

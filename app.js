@@ -1,65 +1,85 @@
 /* Fruto de la tierra · prototipo funcional
-   Contenido público: Supabase (tablas departamentos, lugares, historias, lecciones).
-   Perfil, catas y guardados: por ahora en este dispositivo (localStorage). */
+   Contenido público: Supabase (departamentos, lugares, historias, lecciones, metodos).
+   Perfil, catas, guardados y diagnóstico: por ahora en este dispositivo (localStorage). */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):'';
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const seedOf=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const isWide=()=>matchMedia('(min-width: 960px)').matches;
 
-/* ---------- Temas por departamento ---------- */
-const THEMES={cundinamarca:{seed:11,rec:'img/rec-cund.jpg'},huila:{seed:23},narino:{seed:37},eje:{seed:51}};
+/* ---------- Temas, tipos y estados ---------- */
+const THEMES={cundinamarca:{seed:11},huila:{seed:23},narino:{seed:37},eje:{seed:51}};
 const THEME_BY_DEPT={'Cundinamarca':'cundinamarca','Bogotá, D.C.':'cundinamarca','Huila':'huila','Nariño':'narino','Quindio':'eje','Quindío':'eje','Risaralda':'eje','Caldas':'eje'};
 const TIPOS={cafe:{one:'Café',many:'Cafés'},finca:{one:'Finca',many:'Fincas'},asociacion:{one:'Asociación',many:'Asociaciones'}};
 const ESTADO={ejemplo:['ej','Ejemplo ilustrativo'],real_sin_visita:['re','Punto real · aún sin visita'],visitado:['vi','Visitado y verificado']};
+const CATS=[['grano','Del grano a la taza','Cómo se cultiva y se procesa el café antes de llegar a ti.'],['catar','Aprender a catar','Qué buscar en una taza y cómo ponerle palabras.'],['preparar','Preparar en casa','Molienda, agua y proporciones para que te quede rico.'],['comprar','Comprar y guardar','Leer una bolsa, escoger tostión y cuidar tu café.'],['gente','La gente del café','Quién lo siembra y cómo se organiza.']];
+
+/* ---------- Ajustes del prototipo (tipografía y pregunta inicial) ---------- */
+const FONTS={
+  literata:['Literata','https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600;7..72,700&display=swap',"'Literata',Georgia,serif"],
+  young:['Young Serif','https://fonts.googleapis.com/css2?family=Young+Serif&display=swap',"'Young Serif',Georgia,serif"],
+  bricolage:['Bricolage Grotesque','https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&display=swap',"'Bricolage Grotesque',system-ui,sans-serif"],
+  newsreader:['Newsreader','https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap',"'Newsreader',Georgia,serif"],
+  fraunces:['Fraunces (la anterior)','https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap',"'Fraunces',Georgia,serif"]
+};
+const ASKS={
+  provoca:m=>`¿Qué café te provoca hoy en <em>${m}</em>?`,
+  tomamos:m=>`¿Dónde tomamos café hoy en <em>${m}</em>?`,
+  mano:m=>`El café de <em>${m}</em>, a la mano`,
+  probar:m=>`¿Qué café quieres probar en <em>${m}</em>?`
+};
+const ASK_LABEL={provoca:'¿Qué café te provoca hoy en…?',tomamos:'¿Dónde tomamos café hoy en…?',mano:'El café de…, a la mano',probar:'¿Qué café quieres probar en…?'};
+const SET=Object.assign({font:'literata',ask:'provoca'},store.get('fruto.ajustes')||{});
+function applyFont(){const f=FONTS[SET.font]||FONTS.literata;$('#fontDisplay').href=f[1];document.documentElement.style.setProperty('--display',f[2])}
 
 /* ---------- Datos ---------- */
-const DB={deps:{},places:[],stories:[],lessons:[]};
+const DB={deps:{},places:[],stories:[],lessons:[],methods:[]};
 async function q(path){
   const r=await fetch(`${FRUTO_CONFIG.url}/rest/v1/${path}`,{headers:{apikey:FRUTO_CONFIG.key,Authorization:`Bearer ${FRUTO_CONFIG.key}`}});
   if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
 }
 async function loadData(){
-  const [deps,lug,his,lec]=await Promise.all([
-    q('departamentos?select=*&order=orden'),
-    q('lugares?select=*&publicado=eq.true'),
-    q('historias?select=*&publicado=eq.true'),
-    q('lecciones?select=*&publicado=eq.true&order=orden')]);
+  const [deps,lug,his,lec,met]=await Promise.all([
+    q('departamentos?select=*&order=orden'),q('lugares?select=*&publicado=eq.true'),
+    q('historias?select=*&publicado=eq.true'),q('lecciones?select=*&publicado=eq.true&order=orden'),
+    q('metodos?select=*&publicado=eq.true&order=orden').catch(()=>[])]);
   deps.forEach(d=>DB.deps[d.id]={n:d.nombre,reg:d.region,alt:d.altitud,fr:d.frase,no:d.notas_taza,pueblo:d.pueblo,photo:d.foto_portada});
   DB.places=lug.map(p=>({id:p.id,d:p.departamento_id,t:p.tipo,n:p.nombre,m:p.municipio,la:p.lat,lo:p.lng,det:p.descripcion||'',estado:p.estado,ej:p.estado==='ejemplo',
     alt:p.altitud,var:p.variedad,proc:p.proceso,dir:p.compra_directa_pct,notes:p.notas_taza,why:p.por_que,foto:p.foto,ofrece:p.ofrece||[],horario:p.horario,wa:p.whatsapp}));
-  DB.stories=his.map(h=>{const p=DB.places.find(x=>x.id===h.lugar_id)||{};return {id:h.id,pid:h.lugar_id,d:p.d,kind:p.t,m:p.m,lugar:p.n,nombre:h.persona||p.n,titulo:h.titulo,p:h.parrafos||[],img:h.foto,gal:h.galeria||[],borrador:h.es_borrador,aprobada:h.aprobada_por_familia,
+  DB.stories=his.map(h=>{const p=DB.places.find(x=>x.id===h.lugar_id)||{};return {id:h.id,pid:h.lugar_id,d:p.d,kind:p.t,m:p.m,lugar:p.n,nombre:h.persona||p.n,titulo:h.titulo,p:h.parrafos||[],img:h.foto,gal:h.galeria||[],borrador:h.es_borrador,
     alt:p.alt,var:p.var,proc:p.proc,dir:p.dir,notas:p.notes}});
-  DB.lessons=lec.map(l=>({id:l.id,t:l.titulo,tx:l.parrafos||[],ul:l.puntos||[],img:l.foto}));
+  DB.lessons=lec.map(l=>({id:l.id,cat:l.categoria||'grano',t:l.titulo,tx:l.parrafos||[],ul:l.puntos||[],img:l.foto}));
+  DB.methods=met.map(m=>({id:m.id,n:m.nombre,eq:m.equipo,prop:m.proporcion,mol:m.molienda,temp:m.temperatura,time:m.tiempo,res:m.resalta,procs:m.procesos||[],tos:m.tostiones||[],ideal:m.ideal_para}));
 }
 
 /* ---------- Ubicación ---------- */
 let MUNIS=null;
 async function loadMunis(){if(!MUNIS){const r=await fetch('municipios.geojson');MUNIS=(await r.json()).features}return MUNIS}
 function inRing(x,y,ring){let ins=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
-function inPoly(x,y,coords){if(!inRing(x,y,coords[0]))return false;for(let k=1;k<coords.length;k++)if(inRing(x,y,coords[k]))return false;return true}
+function inPoly(x,y,c){if(!inRing(x,y,c[0]))return false;for(let k=1;k<c.length;k++)if(inRing(x,y,c[k]))return false;return true}
 async function muniAt(la,lo){
   const fs=await loadMunis();
   for(const f of fs){const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;if(polys.some(p=>inPoly(lo,la,p)))return f}
   let best=null,bd=1e9;for(const f of fs){const d=km(la,lo,f.properties.c[0],f.properties.c[1]);if(d<bd){bd=d;best=f}}return bd<25?best:null;
 }
 function km(a,b,c,d){const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
-const fmtKm=k=>k<1?`${Math.round(k*1000/50)*50} m`:k<10?`${k.toFixed(1).replace('.',',')} km`:`${Math.round(k)} km`;
+const fmtKm=k=>k==null?'':k<1?`${Math.max(50,Math.round(k*1000/50)*50)} m`:k<10?`${k.toFixed(1).replace('.',',')} km`:`${Math.round(k)} km`;
+const deptShort=d=>d==='Bogotá, D.C.'?'Bogotá':d==='Quindio'?'Quindío':d;
 
-/* state.loc = {m, d, la, lo, src:'gps'|'manual'} */
-const state={loc:store.get('fruto.loc'),f:'todos',tab:'hoy',sel:null,locBusy:false,locErr:''};
+const state={loc:store.get('fruto.loc'),f:'todos',tab:'hoy',locBusy:false,locErr:'',aprCat:null,guide:{proc:null,tos:null}};
 const themeKey=()=>state.loc?(THEME_BY_DEPT[state.loc.d]||'cundinamarca'):'cundinamarca';
 function applyTheme(){const k=themeKey();if(k==='cundinamarca')delete $('#app').dataset.d;else $('#app').dataset.d=k}
-function setLoc(l){state.loc=l;store.set('fruto.loc',l);applyTheme();state.f='todos';state.sel=null;closeSheet();refresh()}
-function useGPS(){
+function setLoc(l,quiet){state.loc=l;store.set('fruto.loc',l);applyTheme();state.f='todos';if(!quiet)closeSheet();renderLocBtn();refresh()}
+function useGPS(then){
   if(!('geolocation' in navigator)){state.locErr='Este navegador no permite compartir la ubicación. Elige tu municipio.';refresh();return}
   state.locBusy=true;state.locErr='';refresh();
   navigator.geolocation.getCurrentPosition(async pos=>{
     const {latitude:la,longitude:lo}=pos.coords;const f=await muniAt(la,lo);state.locBusy=false;
-    if(f)setLoc({m:f.properties.m,d:f.properties.d,la,lo,src:'gps'});
+    if(f){setLoc({m:f.properties.m,d:f.properties.d,la,lo,src:'gps'});then&&then()}
     else{state.locErr='Parece que estás fuera de Colombia. Elige un municipio para explorar.';refresh()}
-  },err=>{state.locBusy=false;state.locErr=err.code===1?'No diste permiso para usar tu ubicación. Puedes elegir el municipio a mano.':'No pudimos leer tu ubicación. Intenta de nuevo o elige el municipio.';refresh()},{enableHighAccuracy:false,timeout:12000,maximumAge:300000});
+  },err=>{state.locBusy=false;state.locErr=err.code===1?'No diste permiso para usar tu ubicación. Puedes activarlo en los ajustes del navegador o elegir el municipio a mano.':'No pudimos leer tu ubicación. Intenta de nuevo o elige el municipio.';refresh();if(state.tab==='mapa')toast(state.locErr)},{enableHighAccuracy:true,timeout:15000,maximumAge:120000});
 }
 async function autoLocate(){
   if(state.loc&&state.loc.src==='manual')return;
@@ -67,34 +87,38 @@ async function autoLocate(){
 }
 const QUICK=[['Tena','Cundinamarca'],['Zipacón','Cundinamarca'],['Bogotá, D.C.','Bogotá, D.C.'],['Pitalito','Huila'],['La Unión','Nariño'],['Salento','Quindio']];
 async function openLocSheet(){
-  openSheet(`<h2>¿Dónde estás?</h2><p class="meta">Usamos tu municipio para mostrarte cafés, fincas y asociaciones cercanas. La ubicación no se guarda en ningún servidor.</p>
+  openSheet(`<h2>¿Dónde estás?</h2><p class="meta">Usamos tu municipio para mostrarte cafés, fincas y asociaciones cercanas. Tu ubicación no se guarda en ningún servidor.</p>
+   ${state.locErr?`<p class="warnline">${esc(state.locErr)}</p>`:''}
    <button class="btn" data-act="gps">Usar mi ubicación actual</button>
    <div class="field"><label for="msearch">O busca un municipio</label><input class="search" id="msearch" type="search" placeholder="Ej.: Tena, Pitalito, Salento" autocomplete="off"></div>
-   <div class="quick">${QUICK.map(([m,d])=>`<button class="tag" data-act="pickMuni" data-m="${esc(m)}" data-d="${esc(d)}">${esc(m)}</button>`).join('')}</div>
+   <p class="lb" style="margin-top:14px">Lugares del piloto</p>
+   <div class="quick">${QUICK.map(([m,d])=>`<button class="qpick" data-act="pickMuni" data-m="${esc(m)}" data-d="${esc(d)}"><b>${esc(deptShort(m))}</b><small>${m===d?'Distrito Capital':esc(deptShort(d))}</small></button>`).join('')}</div>
    <div class="mres" id="mres"></div>`);
   await loadMunis();
   const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   $('#msearch').addEventListener('input',e=>{const v=norm(e.target.value.trim());if(v.length<2){$('#mres').innerHTML='';return}
-    const r=MUNIS.filter(f=>norm(f.properties.m).includes(v)).slice(0,30);
-    $('#mres').innerHTML=r.length?r.map(f=>`<button data-act="pickMuni" data-m="${esc(f.properties.m)}" data-d="${esc(f.properties.d)}"><span>${esc(f.properties.m)}</span><small>${esc(f.properties.d)}</small></button>`).join(''):'<p class="meta" style="padding:12px 4px">No encontramos ese municipio.</p>'});
+    const r=MUNIS.filter(f=>norm(f.properties.m).includes(v)).sort((a,b)=>norm(a.properties.m).indexOf(v)-norm(b.properties.m).indexOf(v)).slice(0,30);
+    $('#mres').innerHTML=r.length?r.map(f=>`<button data-act="pickMuni" data-m="${esc(f.properties.m)}" data-d="${esc(f.properties.d)}"><span>${esc(f.properties.m)}</span><small>${esc(deptShort(f.properties.d))}</small></button>`).join(''):'<p class="meta" style="padding:12px 4px">No encontramos ese municipio.</p>'});
 }
 async function pickMuni(m,d){const fs=await loadMunis();const f=fs.find(x=>x.properties.m===m&&x.properties.d===d);if(!f)return;setLoc({m,d,la:f.properties.c[0],lo:f.properties.c[1],src:'manual'})}
 
 /* ---------- Perfil local ---------- */
 const NOTA_GRUPOS=[['Dulces',['Panela','Caramelo','Miel','Chocolate','Cacao']],['Frutales',['Cítricos','Frutos rojos','Durazno']],['Secas, florales y especiadas',['Nuez','Floral','Especias']]];
 const NOTAS=NOTA_GRUPOS.flatMap(g=>g[1]);
-const METODOS=['V60','Prensa francesa','Moka','Chemex','Espresso','Aeropress'];
-const GUSTO=['','Poco','Bien','Mucho'];
+const METODOS=['V60','Chemex','AeroPress','Prensa francesa','Moka','Espresso','Cold brew'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fmt=f=>{const [,m,d]=f.split('-');return +d+' '+MESES[+m-1]};
-const DEF=()=>({nombre:'David',ciudad:'Bogotá',metodo:'V60',tostion:'Media',acidez:3,cuerpo:4,notas:['Panela','Chocolate','Cítricos'],explora:['Cundinamarca','Huila'],notif:{nuevas:true,semana:false},saved:['ej-tena'],lessons:['especialidad'],sugs:[],
- entries:[{id:'e1',f:'2026-11-22',pid:'la-ceiba',cafe:'Lavado, Castillo',notas:['Panela','Cítricos'],g:3,nota:'Dulzor limpio y final largo. El mirador vale la visita.'},
-  {id:'e2',f:'2026-11-15',pid:'catalamonte',cafe:'Caturra de la casa',notas:['Panela','Nuez'],g:3,nota:'Cuerpo medio y mucha dulzura. Compré una bolsa directa.'},
-  {id:'e3',f:'2026-11-08',pid:'ej-tena',cafe:'Filtrado del día',notas:['Cacao'],g:2,nota:'Buen cuerpo, un poco amargo al final.'}]});
-let P=(()=>{const s=store.get('fruto.perfil');return s&&s.nombre&&Array.isArray(s.entries)?s:DEF()})();
-const saveP=()=>store.set('fruto.perfil',P);
+const EMPTY=()=>({nombre:'',ciudad:'',metodo:'V60',tostion:'Media',acidez:3,cuerpo:3,notas:[],explora:[],notif:{nuevas:true,semana:false},saved:[],lessons:[],sugs:[],entries:[]});
+const DEMO=()=>({nombre:'David',ciudad:'Bogotá',metodo:'V60',tostion:'Media',acidez:3,cuerpo:4,notas:['Panela','Chocolate','Cítricos'],explora:['Cundinamarca','Huila'],notif:{nuevas:true,semana:false},saved:['ej-tena'],lessons:['especialidad'],sugs:[],demo:true,
+ entries:[{id:'e1',f:'2026-11-22',pid:'la-ceiba',cafe:'Lavado, Castillo',notas:['Panela','Cítricos'],r:5,nota:'Dulzor limpio y final largo. El mirador vale la visita.'},
+  {id:'e2',f:'2026-11-15',pid:'catalamonte',cafe:'Caturra de la casa',notas:['Panela','Nuez'],r:4,nota:'Cuerpo medio y mucha dulzura. Compré una bolsa directa.'},
+  {id:'e3',f:'2026-11-08',pid:'ej-tena',cafe:'Filtrado del día',notas:['Cacao'],r:3,nota:'Buen cuerpo, un poco amargo al final.'}]});
+let P=(()=>{const s=store.get('fruto.perfil.v2');return s&&Array.isArray(s.entries)?s:EMPTY()})();
+const saveP=()=>store.set('fruto.perfil.v2',P);
+let DIAG=store.get('fruto.diag');
 const byId=id=>DB.places.find(p=>p.id===id);
 const toks=s=>(s||'').toLowerCase().split(/[^a-záéíóúñ]+/).filter(w=>w.length>3&&w!=='suaves');
+let toastT;function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');$('#app').appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3500)}
 /* Ilustración propia: cielo con cúmulos punteados, cordillera, cafetal con cerezas, plátano y pastos. Toma los colores del departamento. */
 let ILN=0;
 function ilus(w,h,seed){
@@ -134,7 +158,7 @@ function ilus(w,h,seed){
 /* Caché: misma ilustración, ids únicos en cada uso */
 const ILC={};const ilusC=(w,h,seed)=>{const k=w+'x'+h+'x'+seed;if(!ILC[k])ILC[k]=ilus(w,h,seed);const u='u'+(ILN++)+'_';return ILC[k].replace(/il\d+x/g,m=>u+m)};
 
-/* ---------- Piezas comunes ---------- */
+/* ---------- Íconos y piezas ---------- */
 const PIN='<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 const ICON={
  hoy:'<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -146,77 +170,118 @@ const ICON={
  finca:'<path d="M12 21v-9"/><path d="M12 12c-4 0-6-3-6-7 4 0 6 3 6 7z"/><path d="M12 15c3 0 5-2 5-5-3 0-5 2-5 5z"/><path d="M5 21h14"/>',
  asociacion:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M12.5 15.4c1-.3 2.2-.4 3.5-.4 3.3 0 6 2 6 5"/>'
 };
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
+const hearts=(n,id)=>`<span class="hearts" role="${id?'radiogroup':'img'}" aria-label="Calificación: ${n} de 5">${[1,2,3,4,5].map(i=>id?`<button class="${i<=n?'on':''}" data-act="rate" data-id="${id}" data-v="${i}" aria-label="${i} de 5">${HEART}</button>`:`<i class="${i<=n?'on':''}">${HEART}</i>`).join('')}</span>`;
 const TABS=[['hoy','Hoy'],['mapa','Mapa'],['historias','Historias'],['aprende','Aprende'],['perfil','Perfil']];
 const thumb=()=>`<svg viewBox="0 0 84 84" preserveAspectRatio="xMidYMid slice" class="land" aria-hidden="true"><rect width="84" height="84" style="fill:var(--hero)"/><circle class="sun" cx="62" cy="22" r="9"/><ellipse class="h1" cx="30" cy="78" rx="62" ry="34"/><ellipse class="h2" cx="64" cy="84" rx="48" ry="26"/><ellipse class="h3" cx="20" cy="96" rx="58" ry="26"/></svg>`;
 const imgFor=p=>p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:thumb();
 const estado=p=>{const [c,l]=ESTADO[p.estado]||ESTADO.ejemplo;return `<span class="est ${c==='ej'?'ej':'re'}">${l}</span>`};
 const distOf=p=>state.loc&&p.la!=null?km(state.loc.la,state.loc.lo,p.la,p.lo):null;
-const near=(tipo)=>DB.places.filter(p=>tipo==='todos'||p.t===tipo).map(p=>({p,k:distOf(p)})).sort((a,b)=>(a.k??1e9)-(b.k??1e9));
-const cardHTML=(p,k)=>`<button class="card" data-act="ficha" data-id="${p.id}"><span class="th">${imgFor(p)}</span><span class="tx"><span class="top2"><span class="tipo">${TIPOS[p.t].one} · ${esc(p.m)}</span>${k!=null?`<span class="km">${fmtKm(k)}</span>`:''}</span><h3>${esc(p.n)}</h3><p>${esc(p.det)}</p>${estado(p)}</span></button>`;
-const chipsHTML=()=>[['todos','Todos'],['cafe','Cafés'],['finca','Fincas'],['asociacion','Asociaciones']].map(([k,l])=>`<button class="chip" data-act="filtro" data-f="${k}" aria-pressed="${state.f===k}">${l}</button>`).join('');
-const locLabel=()=>state.loc?`${state.loc.m}${state.loc.d&&state.loc.d!==state.loc.m&&!state.loc.d.startsWith(state.loc.m)?', '+state.loc.d:''}`:'Elegir ubicación';
-const topHTML=()=>`<div class="top"><div class="brand"><b>Fruto</b><span>de la tierra</span></div><button class="loc" data-act="loc" aria-label="Cambiar ubicación">${PIN}<span>${esc(locLabel())}</span></button></div>`;
-const storyCard=s=>`<button class="story" data-act="story" data-id="${s.id}">${s.img?`<img src="${esc(s.img)}" alt="" loading="lazy">`:`<span class="art">${ilusC(210,280,seedOf(s.id))}</span>`}<span class="shade"></span><span class="cap"><small>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m||'')}</small><b>${esc(s.nombre)}</b><i>${esc(s.lugar||'')}</i></span></button>`;
+const near=tipo=>DB.places.filter(p=>tipo==='todos'||p.t===tipo).map(p=>({p,k:distOf(p)})).sort((a,b)=>(a.k??1e9)-(b.k??1e9));
+const tipoTag=p=>`<span class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(p.m)}</span>`;
+const cardHTML=(p,k)=>`<button class="card" data-act="ficha" data-id="${p.id}"><span class="th">${imgFor(p)}</span><span class="tx"><span class="top2">${tipoTag(p)}${k!=null?`<span class="km">${fmtKm(k)}</span>`:''}</span><h3>${esc(p.n)}</h3><p>${esc(p.det)}</p>${estado(p)}</span></button>`;
+const chipsHTML=()=>[['todos','Todos'],['cafe','Cafés'],['finca','Fincas'],['asociacion','Asociaciones']].map(([k,l])=>`<button class="chip ${k!=='todos'?'c-'+k:''}" data-act="filtro" data-f="${k}" aria-pressed="${state.f===k}">${k!=='todos'?'<i></i>':''}${l}</button>`).join('');
+const storyCard=s=>`<button class="story" data-act="story" data-id="${s.id}">${s.img?`<img src="${esc(s.img)}" alt="" loading="lazy">`:`<span class="art">${ilusC(210,280,seedOf(s.id))}</span>`}<span class="shade"></span><span class="cap"><small>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m||'')}</small><b>${esc(s.nombre)}</b><i>${esc(s.lugar&&s.lugar!==s.nombre?s.lugar:'')}</i></span></button>`;
+function renderLocBtn(){$('#locBtn').innerHTML=`${PIN}<span>${state.loc?`<b>${esc(deptShort(state.loc.m))}</b><small>${state.loc.m===state.loc.d||state.loc.d.startsWith('Bogot')?'Distrito Capital':esc(deptShort(state.loc.d))}</small>`:'<b>¿Dónde estás?</b><small>Elegir ubicación</small>'}</span>`}
+
+/* ---------- Diagnóstico: 4 preguntas ---------- */
+const DQ=[
+ ['nivel','¿Qué tanto sabes de café?','No hay respuestas malas: así te hablamos a tu medida.',[['empiezo','Estoy empezando','Me gusta, pero no sé mucho'],['algo','Sé algo','Quiero probar cosas nuevas'],['experto','Soy conocedor','Sé de procesos y variedades']]],
+ ['plan','¿Qué te gustaría hacer?','',[['tomar','Tomar un buen café ya','Una cafetería o tostadora'],['finca','Conocer una finca y a su gente','Ver de dónde sale el café'],['comprar','Comprar café para llevar','Directo a quien lo produce'],['aprender','Aprender a catar','Una cata guiada o una visita']]],
+ ['sabor','¿Cómo te gusta el café?','Si no sabes, elige "Sorpréndeme".',[['dulce','Dulce y suave','Panela, caramelo, miel'],['cuerpo','Con cuerpo','Chocolate, cacao, nuez'],['frutal','Frutal y brillante','Cítricos, frutos rojos, floral'],['nose','Sorpréndeme','Todavía no lo sé']]],
+ ['dist','¿Qué tan lejos quieres ir?','',[['cerca','A pie o muy cerca','Hasta 3 km'],['corto','Un trayecto corto','Hasta 20 km'],['paseo','Estoy de paseo','Hasta 80 km']]]
+];
+const SABOR={dulce:['panela','caramelo','miel','dulzor'],cuerpo:['chocolate','cacao','nuez','secos'],frutal:['cítricos','frutas','rojas','floral','acidez','brillante','durazno'],nose:[]};
+const RANGO={cerca:3,corto:20,paseo:80};
+function diagResults(D){
+  const R=RANGO[D.dist]||20,want=SABOR[D.sabor]||[];
+  return DB.places.map(p=>{
+    const k=distOf(p),pt=toks(p.notes),hit=want.filter(w=>pt.includes(w));let s=0;
+    if(D.plan==='tomar')s+=p.t==='cafe'?4:-3;
+    if(D.plan==='finca')s+=p.t==='finca'?4:p.t==='asociacion'?1:-3;
+    if(D.plan==='comprar')s+=p.t==='asociacion'?4:p.ofrece.includes('Comprar café')?3:p.t==='finca'?2:-1;
+    if(D.plan==='aprender')s+=p.ofrece.includes('Cata guiada')?4:p.t==='asociacion'||p.t==='finca'?2:0;
+    s+=Math.min(hit.length,2)*2;
+    if(k!=null)s+=k<=R?2:-Math.min(6,(k-R)/R*3);
+    if(!p.ej)s+=.5;
+    return {p,k,hit,s};
+  }).sort((a,b)=>b.s-a.s).slice(0,3);
+}
+function reasonOf(x,D){
+  const r=[];
+  if(x.hit.length)r.push(`tiene ${x.hit.slice(0,2).join(' y ')}, como te gusta`);
+  if(x.p.t==='finca'&&D.plan==='finca')r.push('puedes conocer a la familia que lo cultiva');
+  if(x.p.t==='asociacion')r.push('compras directo a varias familias');
+  if(x.p.ofrece.includes('Cata guiada')&&D.plan==='aprender')r.push('ofrece cata guiada');
+  if(x.k!=null)r.push(x.k<=(RANGO[D.dist]||20)?`queda a ${fmtKm(x.k)}`:`es lo más cercano: ${fmtKm(x.k)}`);
+  return cap(r.join(', '))+'.';
+}
+let DSTEP=0,DTMP={};
+function openDiag(){DSTEP=0;DTMP={};diagStep()}
+function diagStep(){
+  const [key,title,sub,opts]=DQ[DSTEP];
+  openSheet(`<div class="steps" aria-label="Pregunta ${DSTEP+1} de ${DQ.length}">${DQ.map((_,i)=>`<i class="${i<=DSTEP?'on':''}"></i>`).join('')}</div>
+   <p class="lb">Pregunta ${DSTEP+1} de ${DQ.length}</p><h2>${title}</h2>${sub?`<p class="meta">${sub}</p>`:''}
+   <div class="dopts">${opts.map(([v,b,s])=>`<button class="dopt2" data-act="dans" data-k="${key}" data-v="${v}" aria-pressed="${DTMP[key]===v}"><b>${b}</b><small>${s}</small></button>`).join('')}</div>
+   ${DSTEP>0?'<button class="btn alt" data-act="dback">Atrás</button>':'<button class="btn alt" data-act="cerrar">Ahora no</button>'}`);
+}
 
 /* ---------- Hoy ---------- */
-function recommend(){
-  const visited=new Set(P.entries.map(e=>e.pid)),mine=P.notas.flatMap(toks);
-  return near('todos').filter(x=>!visited.has(x.p.id)&&x.p.t!=='asociacion'&&(x.k==null||x.k<60))
-    .map(x=>({...x,m:toks(x.p.notes).filter(w=>mine.includes(w)),s:(x.k??50)/10-toks(x.p.notes).filter(w=>mine.includes(w)).length*2-(x.p.ej?0:1)}))
-    .sort((a,b)=>a.s-b.s)[0]||null;
-}
 function renderHoy(){
   const v=$('#v-hoy');
   if(!state.loc){
-    v.innerHTML=`${topHTML()}<p class="hello">Hola, ${esc(P.nombre)}</p><h1 class="ask">¿Dónde quieres tomarte un buen café?</h1>
+    v.innerHTML=`<div class="wrap"><div class="hoy-head"><h1 class="ask">¿Dónde quieres tomarte un buen café?</h1></div>
      <div class="locask"><h3>Empecemos por tu ubicación</h3><p>Con tu municipio te mostramos cafés de especialidad, fincas de pequeños productores y asociaciones cafeteras cercanas.</p>
-     ${state.locErr?`<p style="color:var(--danger)">${esc(state.locErr)}</p>`:''}
+     ${state.locErr?`<p class="warnline">${esc(state.locErr)}</p>`:''}
      <div class="row"><button class="btn" data-act="gps">${state.locBusy?'Buscando…':'Usar mi ubicación'}</button><button class="btn alt" data-act="loc">Elegir municipio</button></div></div>
-     ${renderStoriesBlock(DB.stories.slice(0,2))}`;
+     ${storiesBlock(DB.stories.filter(s=>s.img).slice(0,4))}</div>`;
     return;
   }
-  const L=state.loc,cnt=t=>near(t).filter(x=>x.k!=null&&x.k<40).length;
-  const list=near(state.f),close=list.filter(x=>x.k!=null&&x.k<40),shown=(close.length?close:list).slice(0,8);
-  const nearest=list[0],rec=recommend(),dk=themeKey(),D=DB.deps[dk],T=THEMES[dk];
-  const sameDept=D&&(THEME_BY_DEPT[L.d]===dk);
+  const L=state.loc,m=esc(deptShort(L.m)),cnt=t=>near(t).filter(x=>x.k!=null&&x.k<40).length;
+  const list=near(state.f),close=list.filter(x=>x.k!=null&&x.k<40),N=isWide()?6:4,shown=(close.length?close:list).slice(0,N),total=(close.length?close:list).length;
+  const dk=themeKey(),D=DB.deps[dk],T=THEMES[dk],sameDept=D&&THEME_BY_DEPT[L.d]===dk;
   const intents=[['cafe','Tomar un café','Cafés y tostadoras'],['finca','Visitar una finca','Pequeños productores'],['asociacion','Asociaciones','Compra a varias familias']];
-  const st=DB.stories.filter(s=>s.d===dk).slice(0,2);
-  v.innerHTML=`${topHTML()}
-   <p class="hello">Hola, ${esc(P.nombre)}${L.src==='gps'?'. Estás en '+esc(L.m):''}</p>
-   <h1 class="ask">¿Qué café quieres probar ${L.src==='gps'?'hoy':'en <em>'+esc(L.m)+'</em>'}?</h1>
-   <div class="intents">${intents.map(([t,b,s])=>`<button class="intent" data-act="filtro" data-f="${t}" aria-pressed="${state.f===t}"><span class="ic"><svg viewBox="0 0 24 24">${ICON[t]}</svg></span><b>${b}</b><small>${s}</small><span class="n">${cnt(t)} cerca</span></button>`).join('')}</div>
-   ${rec?`<div class="rec ${T.rec&&rec.p.foto?'ph':''}"${rec.p.foto?` style="background-image:linear-gradient(to top,rgba(12,18,14,.85),rgba(12,18,14,.15) 70%),url(${esc(rec.p.foto)})"`:''}>
-     <span class="eyebrow">${cap(new Date().toLocaleDateString('es-CO',{weekday:'long'}))} · a ${fmtKm(rec.k)} de ti</span>
-     <h2>¿Antojo de un buen café, ${esc(P.nombre)}?</h2>
-     <p>Te recomendamos <b>${esc(rec.p.n)}</b>${rec.m.length?`: tiene ${esc(rec.m.join(' y '))}, como te gusta.`:', es lo más cercano que aún no conoces.'}</p>
-     <button class="btn" data-act="ficha" data-id="${rec.p.id}">Ver por qué →</button></div>`:''}
-   <div class="sec"><h2>${state.f==='todos'?'Cerca de ti':TIPOS[state.f].many+' cerca de ti'}</h2><button class="link" data-act="tab" data-t="mapa">Ver mapa</button></div>
-   <div class="chips" style="margin-top:0">${chipsHTML()}</div>
-   ${!close.length&&nearest?`<p class="far">Todavía no tenemos ${state.f==='todos'?'lugares':TIPOS[state.f].many.toLowerCase()} registrados cerca de <b>${esc(L.m)}</b>. Lo más cercano está a <b>${fmtKm(nearest.k)}</b>, en ${esc(nearest.p.m)}. <button class="link" data-act="sug">¿Conoces uno aquí? Propónlo</button></p>`:''}
-   <div class="list" style="margin-top:12px">${shown.map(x=>cardHTML(x.p,x.k)).join('')||'<div class="empty">No hay lugares de este tipo todavía.</div>'}</div>
-   ${renderStoriesBlock(st)}
-   ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(390,190,T.seed)}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
-   <p class="note">Los puntos reales vienen de datos públicos y aún no los hemos visitado. Los ejemplos ilustrativos son inventados para mostrar cómo funcionará la app.</p>`;
+  const st=DB.stories.filter(s=>s.d===dk).slice(0,4);
+  const res=DIAG?diagResults(DIAG):null,top=res&&res[0];
+  const bg=top&&top.p.foto?` style="background-image:linear-gradient(to top,rgba(12,18,14,.88),rgba(12,18,14,.25) 75%),url(${esc(top.p.foto)})"`:'';
+  const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas rápidas y te decimos a dónde ir, aunque no sepas nada de café.</p><button class="btn" data-act="diag">Empezar →</button></div>`
+   :`<div class="rec ${bg?'ph':''}"${bg}><span class="eyebrow">Tu café de hoy${P.nombre?', '+esc(P.nombre):''}</span><h2>${esc(top.p.n)}</h2><p>${esc(reasonOf(top,DIAG))}</p>
+     <div class="row"><button class="btn" data-act="ficha" data-id="${top.p.id}">Ver el lugar</button><button class="btn ghost" data-act="diag">Cambiar respuestas</button></div></div>
+     ${res.length>1?`<div class="alts"><p class="lb">También te pueden gustar</p>${res.slice(1).map(x=>`<button class="alt" data-act="ficha" data-id="${x.p.id}"><span class="th">${imgFor(x.p)}</span><span>${tipoTag(x.p)}<b>${esc(x.p.n)}</b><small>${esc(reasonOf(x,DIAG))}</small></span></button>`).join('')}</div>`:''}
+     ${DIAG.nivel==='empiezo'?`<p class="tip">¿Primera vez? Antes de ir, mira <button class="link" data-act="lesson" data-id="cata">Catar en cinco pasos</button>.</p>`:''}`;
+  v.innerHTML=`<div class="wrap hoy">
+   <div class="hoy-head">${P.nombre?`<p class="hello">Hola, ${esc(P.nombre)}</p>`:''}<h1 class="ask">${(ASKS[SET.ask]||ASKS.provoca)(m)}</h1></div>
+   <div class="hoy-a">${antojo}</div>
+   <div class="hoy-b">
+    <div class="intents">${intents.map(([t,b,s])=>`<button class="intent i-${t}" data-act="filtro" data-f="${t}" aria-pressed="${state.f===t}"><span class="ic"><svg viewBox="0 0 24 24">${ICON[t]}</svg></span><b>${b}</b><small>${s}</small><span class="n">${cnt(t)} cerca</span></button>`).join('')}</div>
+    <div class="sec"><h2>${state.f==='todos'?'Cerca de ti':TIPOS[state.f].many+' cerca de ti'}</h2>${state.f!=='todos'?'<button class="link" data-act="filtro" data-f="todos">Ver todos</button>':''}</div>
+    ${!close.length&&list[0]?`<p class="far">Todavía no tenemos ${state.f==='todos'?'lugares':TIPOS[state.f].many.toLowerCase()} registrados cerca de <b>${m}</b>. Lo más cercano está a <b>${fmtKm(list[0].k)}</b>, en ${esc(list[0].p.m)}. <button class="link" data-act="sug">¿Conoces uno aquí? Propónlo</button></p>`:''}
+    <div class="list">${shown.map(x=>cardHTML(x.p,x.k)).join('')||'<div class="empty">No hay lugares de este tipo todavía.</div>'}</div>
+    ${total>N?`<button class="btn alt more" data-act="tab" data-t="mapa">Ver los ${total} en el mapa</button>`:''}
+   </div>
+   <div class="hoy-c">${storiesBlock(st)}
+   ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(640,220,T.seed)}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
+   <p class="note">Los puntos reales vienen de datos públicos y aún no los hemos visitado. Los ejemplos ilustrativos son inventados para mostrar cómo funcionará la app.</p></div>
+  </div>`;
 }
-const renderStoriesBlock=st=>st.length?`<div class="sec"><h2>Historias de la vereda</h2><button class="link" data-act="tab" data-t="historias">Ver todas</button></div><div class="stories">${st.map(storyCard).join('')}</div>`:'';
+const storiesBlock=st=>st.length?`<div class="sec"><h2>Historias de la vereda</h2><button class="link" data-act="tab" data-t="historias">Ver todas</button></div><div class="stories">${st.map(storyCard).join('')}</div>`:'';
 
 /* ---------- Historias ---------- */
 function renderHistorias(){
   const dk=themeKey(),list=DB.stories.filter(s=>s.d===dk&&(state.f==='todos'||s.kind===state.f)),D=DB.deps[dk];
-  $('#v-historias').innerHTML=`${topHTML()}
-   <div class="banner-art">${ilusC(430,170,THEMES[dk].seed+5)}</div>
+  $('#v-historias').innerHTML=`<div class="banner-art">${ilusC(1200,200,THEMES[dk].seed+5)}</div><div class="wrap">
    <div class="pagehead" style="margin-top:14px"><div class="kick">Historias de la vereda</div><h2>${esc(D?D.n:'')}</h2></div>
    <p class="lead">Quién cultiva el café, cómo lo trabaja y cómo comprarlo directo, contado con sus fotos y sus palabras.</p>
    <div class="chips">${chipsHTML()}</div>
-   <div class="stories" style="margin-top:14px">${list.map(storyCard).join('')||'<div class="empty" style="grid-column:1/-1">Todavía no hay historias de este tipo.</div>'}</div>
+   <div class="stories st-all" style="margin-top:14px">${list.map(storyCard).join('')||'<div class="empty" style="grid-column:1/-1">Todavía no hay historias de este tipo.</div>'}</div>
    <p class="note">Mientras una historia esté marcada como borrador, su texto es de ejemplo. Cada historia real se escribe con la familia después de la visita y con su aprobación.</p>
-   <div class="panel" style="padding:14px;margin-top:14px"><h3 style="font:600 18px var(--display)">¿Conoces una finca, un café o una asociación para contar?</h3><p style="color:var(--text-muted);margin-top:4px;font-size:14px">Cuéntanos dónde queda y lo incluimos en la próxima ruta de visitas.</p><button class="btn alt" data-act="sug" style="width:auto;padding:10px 16px">Proponer un lugar</button></div>`;
+   <div class="panel" style="padding:14px;margin-top:14px"><h3 style="font:600 18px var(--display)">¿Conoces una finca, un café o una asociación para contar?</h3><p style="color:var(--text-muted);margin-top:4px;font-size:14px">Cuéntanos dónde queda y lo incluimos en la próxima ruta de visitas.</p><button class="btn alt" data-act="sug" style="width:auto;padding:10px 16px">Proponer un lugar</button></div></div>`;
 }
 function openStory(id){
   const s=DB.stories.find(x=>x.id===id);if(!s)return;const saved=P.saved.includes(s.pid);
   openSheet(`${s.img?`<img class="simg" src="${esc(s.img)}" alt="">`:`<div class="simg-art">${ilusC(360,270,seedOf(s.id))}</div>`}
    ${s.gal.length?`<div class="gal">${s.gal.map(g=>`<img src="${esc(g)}" alt="" loading="lazy">`).join('')}</div>`:''}
-   <div class="tipo">${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m)}</div><h2>${esc(s.nombre)}${s.lugar&&s.lugar!==s.nombre?' · '+esc(s.lugar):''}</h2><p class="meta">${esc(s.titulo)}</p>
+   <div class="tipo t-${s.kind}"><i></i>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m)}</div><h2>${esc(s.nombre)}${s.lugar&&s.lugar!==s.nombre?' · '+esc(s.lugar):''}</h2><p class="meta">${esc(s.titulo)}</p>
    ${s.borrador?'<div class="banner">Borrador de ejemplo. El texto definitivo se escribe con la familia después de la visita y con su aprobación.</div>':''}
    ${s.p.map(t=>`<p class="para">${esc(t)}</p>`).join('')}
    <div class="facts"><div class="fact"><small>Altitud</small><b>${esc(s.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(s.var||'Por confirmar')}</b></div><div class="fact"><small>Proceso</small><b>${esc(s.proc||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${s.dir!=null?s.dir+'%':'Por confirmar'}</b></div></div>
@@ -226,37 +291,63 @@ function openStory(id){
 }
 
 /* ---------- Aprende ---------- */
+function methodsRanked(){
+  const {proc,tos}=state.guide;
+  return DB.methods.map(m=>({m,s:(proc&&m.procs.includes(proc)?2:0)+(tos&&m.tos.includes(tos)?2:0)})).sort((a,b)=>b.s-a.s);
+}
+function guideHTML(){
+  const {proc,tos}=state.guide,ranked=methodsRanked(),any=proc||tos,top=any?ranked.filter(x=>x.s===ranked[0].s&&x.s>0).length:0;
+  const seg=(k,opts)=>`<div class="seg2">${opts.map(o=>`<button class="tag" data-act="guide" data-k="${k}" data-v="${o}" aria-pressed="${state.guide[k]===o}">${o}</button>`).join('')}</div>`;
+  return `<div class="guide">
+   <div class="sec" style="margin-top:0"><h2>¿Con qué lo preparo?</h2></div>
+   <p class="lead" style="margin-top:0">Mira en la bolsa o en la ficha del lugar el proceso y la tostión. Te decimos qué método lo aprovecha mejor.</p>
+   <div class="gsel"><div><span class="lb">Proceso</span>${seg('proc',['Lavado','Honey','Natural'])}</div><div><span class="lb">Tostión</span>${seg('tos',['Clara','Media','Oscura'])}</div></div>
+   <div class="mgrid">${ranked.map((x,i)=>{const m=x.m,rec=any&&i<Math.max(top,1)&&x.s>0;return `<article class="mcard ${rec?'rec2':''}">${rec?'<span class="badge">Recomendado</span>':''}<h3>${esc(m.n)}</h3><p class="res">${esc(m.res)}</p>
+     <dl><div><dt>Proporción</dt><dd>${esc(m.prop)}</dd></div><div><dt>Molienda</dt><dd>${esc(m.mol)}</dd></div><div><dt>Agua</dt><dd>${esc(m.temp)}</dd></div><div><dt>Tiempo</dt><dd>${esc(m.time)}</dd></div></dl>
+     <p class="eq"><b>Necesitas:</b> ${esc(m.eq)}</p><p class="eq"><b>Ideal para:</b> ${esc(m.ideal)}</p></article>`}).join('')}</div>
+   <p class="note" style="margin-top:12px">Son puntos de partida. Si sale amargo, muele más grueso; si sale aguado o agrio, más fino.</p></div>`;
+}
 function renderAprende(){
-  const n=P.lessons.filter(id=>DB.lessons.some(l=>l.id===id)).length,tot=DB.lessons.length||1;
-  $('#v-aprende').innerHTML=`<div class="top"><div class="brand"><b>Fruto</b><span>de la tierra</span></div></div>
+  const valid=P.lessons.filter(id=>DB.lessons.some(l=>l.id===id)),n=valid.length,tot=DB.lessons.length||1;
+  $('#v-aprende').innerHTML=`<div class="wrap">
    <div class="pagehead"><div class="kick">Aprende</div><h2>Lo básico para tomar mejor café</h2></div>
    <div class="panel" style="padding:14px;margin-top:12px"><div style="display:flex;justify-content:space-between;font-weight:500"><span id="lprog">Llevas ${n} de ${tot} lecciones</span><span style="color:var(--text-muted)" id="lpct">${Math.round(n/tot*100)}%</span></div><div class="bar"><i id="lbar" style="width:${n/tot*100}%"></i></div></div>
-   ${DB.lessons.map(l=>{const on=P.lessons.includes(l.id);return `<details class="les"><summary><span class="tick ${on?'on':''}" id="tk-${l.id}">${on?'✓':''}</span>${esc(l.t)}</summary><div class="in">${l.img?`<img src="${esc(l.img)}" alt="" loading="lazy">`:''}${l.tx.map(t=>`<p>${esc(t)}</p>`).join('')}${l.ul.length?`<ul>${l.ul.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<button class="btn alt" data-act="leida" data-id="${l.id}">${on?'Marcar como no leída':'Marcar como leída'}</button></div></details>`}).join('')}
-   <div class="sec"><h2>Rueda de sabores</h2></div>
-   <p class="lead" style="margin-top:0">Toca las notas que te gustan. Se guardan en tu perfil y afinan las recomendaciones.</p>
-   ${NOTA_GRUPOS.map(([g,ns])=>`<div class="fam"><h3>${g}</h3><div class="tags">${ns.map(x=>`<button class="tag" data-act="nota" data-n="${x}" aria-pressed="${P.notas.includes(x)}">${x}</button>`).join('')}</div></div>`).join('')}`;
+   <div class="catnav">${CATS.map(([k,t])=>`<button class="chip" data-act="cat" data-c="${k}">${t}</button>`).join('')}<button class="chip" data-act="cat" data-c="guia">Métodos</button></div>
+   <div class="apr-grid">
+   ${CATS.map(([k,t,d])=>{const ls=DB.lessons.filter(l=>l.cat===k);if(!ls.length)return '';const done=ls.filter(l=>P.lessons.includes(l.id)).length;
+     return `<section class="cat" id="cat-${k}"><div class="cathead"><h3>${t}</h3><span>${done}/${ls.length}</span></div><p class="lead" style="margin:2px 0 6px">${d}</p>
+     ${ls.map(l=>{const on=P.lessons.includes(l.id);return `<details class="les" id="les-${l.id}"><summary><span class="tick ${on?'on':''}" id="tk-${l.id}">${on?'✓':''}</span>${esc(l.t)}</summary><div class="in">${l.img?`<img src="${esc(l.img)}" alt="" loading="lazy">`:''}${l.tx.map(t=>`<p>${esc(t)}</p>`).join('')}${l.ul.length?`<ul>${l.ul.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<button class="btn alt" data-act="leida" data-id="${l.id}">${on?'Marcar como no leída':'Marcar como leída'}</button></div></details>`}).join('')}</section>`}).join('')}
+   </div>
+   <section id="cat-guia" style="margin-top:28px">${DB.methods.length?guideHTML():''}</section></div>`;
 }
+function openLesson(id){show('aprende');const d=$('#les-'+id);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),60)}}
 
 /* ---------- Perfil ---------- */
 function renderPerfil(){
   const visD=new Set(P.entries.map(e=>(byId(e.pid)||{}).d).filter(Boolean));
   const ent=[...P.entries].sort((a,b)=>b.f.localeCompare(a.f));
-  const dots=n=>`<span class="dots" aria-label="${n} de 5">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`;
-  $('#v-perfil').innerHTML=`<div class="top"><div class="brand"><b>Fruto</b><span>de la tierra</span></div><button class="link" data-act="editPerfil">Editar perfil</button></div>
-   <div class="banner-art pf">${ilusC(430,150,THEMES[themeKey()].seed+9)}</div>
-   <div class="phead"><div class="avatar" aria-hidden="true">${esc(P.nombre.trim().charAt(0).toUpperCase()||'?')}</div><div><h2>${esc(P.nombre)}</h2><p>Probando café desde ${esc(P.ciudad)}</p></div></div>
-   <p class="note" style="margin-top:14px">Por ahora tu perfil y tu bitácora se guardan solo en este celular. En la próxima versión podrás entrar con tu correo y tenerlos en cualquier dispositivo.</p>
-   <div class="stats"><div class="stat"><b>${P.entries.length}</b><small>catas</small></div><div class="stat"><b>${new Set(P.entries.map(e=>e.pid)).size}</b><small>lugares</small></div><div class="stat"><b>${visD.size}/4</b><small>departamentos</small></div></div>
+  const scale=(k,n)=>`<span class="dots">${[1,2,3,4,5].map(i=>`<button class="${i<=n?'on':''}" data-act="pref" data-k="${k}" data-v="${i}" aria-label="${i} de 5"></button>`).join('')}</span>`;
+  $('#v-perfil').innerHTML=`<div class="banner-art pf">${ilusC(1200,170,THEMES[themeKey()].seed+9)}</div><div class="wrap">
+   ${P.nombre?`<div class="phead"><div class="avatar" aria-hidden="true">${esc(P.nombre.trim().charAt(0).toUpperCase())}</div><div><h2>${esc(P.nombre)}</h2><p>${P.ciudad?'Probando café desde '+esc(P.ciudad):'Probando café en Colombia'} · <button class="link" data-act="editPerfil">Editar</button></p></div></div>`
+    :`<div class="create"><h2>Crea tu perfil</h2><p class="meta">Con tu nombre personalizamos las recomendaciones. Por ahora se guarda solo en este dispositivo.</p>
+      <div class="row2"><div class="field"><label for="n-nombre">Nombre</label><input type="text" id="n-nombre" maxlength="40" autocomplete="given-name"></div><div class="field"><label for="n-ciudad">Ciudad</label><input type="text" id="n-ciudad" maxlength="40"></div></div>
+      <button class="btn" data-act="crearPerfil">Crear perfil</button><button class="link" data-act="demo" style="margin-top:10px">O mira un perfil de ejemplo</button></div>`}
+   ${P.demo?'<p class="note" style="margin-top:14px">Estás viendo un perfil de ejemplo con datos ficticios. <button class="link" data-act="salirDemo">Salir del ejemplo</button></p>':''}
+   <div class="pf-grid"><div class="pf-a">
+   <div class="stats"><div class="stat"><b>${P.entries.length}</b><small>catas</small></div><div class="stat"><b>${new Set(P.entries.map(e=>e.pid)).size}</b><small>lugares</small></div><div class="stat"><b>${visD.size}/${Object.keys(DB.deps).length}</b><small>departamentos</small></div></div>
    <div class="sec"><h2>Pasaporte cafetero</h2></div>
    <div class="passport">${Object.entries(DB.deps).map(([k,D])=>`<div class="stamp ${visD.has(k)?'on':''}"><span>${esc(D.n.charAt(0))}</span>${esc(D.n)}</div>`).join('')}</div>
-   <div class="sec"><h2>Mi gusto</h2><button class="link" data-act="editPerfil">Editar</button></div>
-   <div class="panel">
-    <div class="rowline" style="align-items:flex-start"><small>Notas favoritas</small><span class="tags" style="justify-content:flex-end">${P.notas.length?P.notas.map(n=>`<span class="tag ro">${n}</span>`).join(''):'<small>Sin elegir</small>'}</span></div>
-    <div class="rowline"><small>Acidez</small>${dots(P.acidez)}</div><div class="rowline"><small>Cuerpo</small>${dots(P.cuerpo)}</div>
-    <div class="rowline"><small>Método</small><span>${esc(P.metodo)}</span></div><div class="rowline"><small>Tostión</small><span>${esc(P.tostion)}</span></div>
-    <div class="rowline"><small>Quiero explorar</small><span style="text-align:right">${esc(P.explora.join(', ')||'Sin elegir')}</span></div></div>
+   <div class="sec"><h2>Mi gusto</h2></div>
+   <p class="lead" style="margin-top:0">Toca las notas que te gustan. Con esto afinamos las recomendaciones.</p>
+   ${NOTA_GRUPOS.map(([g,ns])=>`<div class="fam"><h3>${g}</h3><div class="tags">${ns.map(x=>`<button class="tag" data-act="nota" data-n="${x}" aria-pressed="${P.notas.includes(x)}">${x}</button>`).join('')}</div></div>`).join('')}
+   <div class="panel" style="margin-top:14px">
+    <div class="rowline"><small>Acidez que prefiero</small>${scale('acidez',P.acidez)}</div>
+    <div class="rowline"><small>Cuerpo que prefiero</small>${scale('cuerpo',P.cuerpo)}</div>
+    <div class="rowline"><small>Tostión</small><span class="seg2">${['Clara','Media','Oscura'].map(t=>`<button class="tag" data-act="pref" data-k="tostion" data-v="${t}" aria-pressed="${P.tostion===t}">${t}</button>`).join('')}</span></div>
+    <div class="rowline"><label for="pm" style="font-size:13px;color:var(--text-muted)">Cómo lo preparo</label><select id="pm" class="mini-sel" data-change="metodo">${METODOS.map(m=>`<option ${m===P.metodo?'selected':''}>${m}</option>`).join('')}</select></div></div>
+   </div><div class="pf-b">
    <div class="sec"><h2>Bitácora de catas</h2><button class="link" data-act="nuevaCata">Nueva cata</button></div>
-   <div class="panel">${ent.length?ent.map(e=>{const p=byId(e.pid);return `<div class="entry"><div class="eh"><h3>${esc(p?p.n:'Lugar')}</h3><time>${fmt(e.f)}</time></div><div class="meta2"><span>${esc(e.cafe)}</span><span>Me gustó: ${GUSTO[e.g]}</span></div>${e.notas.length?`<div class="tags">${e.notas.map(n=>`<span class="tag ro">${n}</span>`).join('')}</div>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<div><button class="mini danger" data-act="delEntry" data-id="${e.id}">Borrar</button></div></div>`}).join(''):'<div class="empty" style="margin:14px 0">Aún no tienes catas. Registra la primera desde una ficha o con "Nueva cata".</div>'}</div>
+   <div class="panel">${ent.length?ent.map(e=>{const p=byId(e.pid);return `<div class="entry"><div class="eh"><h3>${esc(p?p.n:'Lugar')}</h3><time>${fmt(e.f)}</time></div>${hearts(e.r||3,e.id)}<div class="meta2"><span>${esc(e.cafe)}</span>${p?`<span>${TIPOS[p.t].one} · ${esc(p.m)}</span>`:''}</div>${e.notas.length?`<div class="tags">${e.notas.map(n=>`<span class="tag ro">${n}</span>`).join('')}</div>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<div><button class="mini danger" data-act="delEntry" data-id="${e.id}">Borrar</button></div></div>`}).join(''):'<div class="empty" style="margin:14px 0">Aún no tienes catas. Registra la primera desde la ficha de un lugar o con "Nueva cata".</div>'}</div>
    <div class="sec"><h2>Guardados</h2></div>
    <div class="list">${P.saved.map(byId).filter(Boolean).map(p=>cardHTML(p,distOf(p))).join('')||'<div class="empty">Guarda lugares desde su ficha y quedarán aquí.</div>'}</div>
    <div class="sec"><h2>Privacidad y datos</h2></div>
@@ -265,54 +356,73 @@ function renderPerfil(){
     <div class="sw2"><span>Resumen semanal<br><small>Un correo con tus catas y una sugerencia</small></span><button role="switch" aria-checked="${P.notif.semana}" aria-label="Resumen semanal" data-act="notif" data-k="semana"></button></div>
     <div class="rowline"><span>Exportar mi bitácora</span><button class="mini" data-act="exportar">Ver y copiar</button></div>
     <div class="rowline"><span>Borrar mis datos</span><button class="mini danger" data-act="borrar">Borrar</button></div></div>
-   <p class="note">Tu bitácora es tuya. Puedes exportarla o borrarla cuando quieras, y no se comparte con fincas, cafés ni asociaciones.</p>`;
+   <div class="sec"><h2>Ajustes del prototipo</h2></div>
+   <div class="panel"><div class="rowline"><span>Tipografía de títulos<br><small style="color:var(--text-muted)">${esc(FONTS[SET.font][0])}</small></span><button class="mini" data-act="fuentes">Probar otras</button></div>
+    <div class="rowline"><span>Pregunta de inicio<br><small style="color:var(--text-muted)">${esc(ASK_LABEL[SET.ask])}</small></span><button class="mini" data-act="preguntas">Cambiar</button></div></div>
+   <p class="note">Tu bitácora es tuya. Puedes exportarla o borrarla cuando quieras, y no se comparte con fincas, cafés ni asociaciones.</p>
+   </div></div></div>`;
+}
+function sheetFuentes(){
+  Object.entries(FONTS).forEach(([k,f])=>{if(!document.querySelector(`link[data-f="${k}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=f[1];l.dataset.f=k;document.head.appendChild(l)}});
+  openSheet(`<h2>Tipografía de títulos</h2><p class="meta">Toca una para verla en toda la app.</p><div class="fontlist">${Object.entries(FONTS).map(([k,f])=>`<button class="fopt" data-act="setFont" data-v="${k}" aria-pressed="${SET.font===k}"><span style="font-family:${f[2]};font-weight:600">Fruto de la tierra</span><span style="font-family:${f[2]};font-weight:600;font-size:20px">Café de finca, frutal y floral</span><small>${esc(f[0])}</small></button>`).join('')}</div><button class="btn alt" data-act="cerrar">Listo</button>`);
+}
+function sheetPreguntas(){
+  const m=esc(state.loc?deptShort(state.loc.m):'Tena');
+  openSheet(`<h2>Pregunta de inicio</h2><p class="meta">Es lo primero que se lee al abrir la app.</p><div class="fontlist">${Object.entries(ASKS).map(([k,f])=>`<button class="fopt" data-act="setAsk" data-v="${k}" aria-pressed="${SET.ask===k}"><span class="ask" style="font-size:24px">${f(m)}</span></button>`).join('')}</div><button class="btn alt" data-act="cerrar">Listo</button>`);
 }
 
-/* ---------- Mapa real (Leaflet + OpenStreetMap) ---------- */
-let LM=null,LLayer=null,LMe=null,LMuni=null;
-const pinSvg=(t,ej)=>{const fill=t==='finca'?'var(--primary)':t==='cafe'?'var(--accent)':'var(--text-muted)';return `<svg viewBox="0 0 28 36"><path d="M14 35C9 28 2 22 2 14a12 12 0 1 1 24 0c0 8-7 14-12 21z" style="fill:${fill};${ej?'fill-opacity:.6;stroke:var(--text);stroke-width:1.4;stroke-dasharray:3 2.5':'stroke:#fff;stroke-width:2'}"/><circle cx="14" cy="14" r="4.5" fill="#fff"/></svg>`};
+/* ---------- Mapa (Leaflet + OpenStreetMap) ---------- */
+let LM=null,LLayer=null,LMe=null,LMuni=null,MK={};
+const pinSvg=(t,ej)=>`<svg viewBox="0 0 30 40"><path class="pb pb-${t}${ej?' pb-ej':''}" d="M15 38.5C9.6 31 2 24.6 2 15.4a13 13 0 1 1 26 0c0 9.2-7.6 15.6-13 23.1z"/><g transform="translate(7.5 7.6) scale(.62)" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${ICON[t]}</g></svg>`;
 async function renderMap(){
-  $('#mapChips').innerHTML=chipsHTML();$('#v-mapa .loc span').textContent=locLabel();
+  $('#mapChips').innerHTML=chipsHTML();
+  const ps=near(state.f).filter(x=>x.p.la!=null);
+  $('#mapList').innerHTML=`<p class="lb">${ps.length} ${state.f==='todos'?'lugares':TIPOS[state.f].many.toLowerCase()}${state.loc?', del más cercano al más lejano':''}</p>`+ps.map(x=>cardHTML(x.p,x.k).replace('data-act="ficha"','data-act="mapfly"')).join('');
   if(!window.L){$('#maperr').hidden=false;return}
   if(!LM){
-    LM=L.map('lmap',{zoomControl:false,attributionControl:true});
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(LM);
-    LM.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');LLayer=L.layerGroup().addTo(LM);
+    LM=L.map('lmap',{zoomControl:false});
+    LM.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(LM);
+    LLayer=L.layerGroup().addTo(LM);
     $('#zin').onclick=()=>LM.zoomIn();$('#zout').onclick=()=>LM.zoomOut();
   }
-  setTimeout(()=>LM.invalidateSize(),50);
-  LLayer.clearLayers();
-  const ps=DB.places.filter(p=>p.la!=null&&(state.f==='todos'||p.t===state.f));
-  ps.forEach(p=>{const m=L.marker([p.la,p.lo],{icon:L.divIcon({className:'lpin',html:pinSvg(p.t,p.ej),iconSize:[28,36],iconAnchor:[14,35]}),title:p.n,keyboard:true});m.on('click',()=>openFicha(p.id));LLayer.addLayer(m)});
-  if(LMe){LM.removeLayer(LMe);LMe=null}
+  setTimeout(()=>LM.invalidateSize(),60);
+  LLayer.clearLayers();MK={};
+  ps.forEach(({p})=>{const m=L.marker([p.la,p.lo],{icon:L.divIcon({className:'lpin',html:pinSvg(p.t,p.ej),iconSize:[30,40],iconAnchor:[15,39]}),title:p.n,keyboard:true,riseOnHover:true});m.on('click',()=>openFicha(p.id));LLayer.addLayer(m);MK[p.id]=m});
+  drawMe();
   if(LMuni){LM.removeLayer(LMuni);LMuni=null}
-  if(state.loc){
-    if(state.loc.src==='gps')LMe=L.marker([state.loc.la,state.loc.lo],{icon:L.divIcon({className:'',html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false}).addTo(LM);
-    const fs=await loadMunis(),f=fs.find(x=>x.properties.m===state.loc.m&&x.properties.d===state.loc.d);
-    if(f){LMuni=L.geoJSON(f,{style:{color:getComputedStyle($('#app')).getPropertyValue('--primary').trim()||'#2F4A3A',weight:2,dashArray:'6 4',fillOpacity:.06},interactive:false}).addTo(LM)}
-  }
-  recenter();
+  if(state.loc){const fs=await loadMunis(),f=fs.find(x=>x.properties.m===state.loc.m&&x.properties.d===state.loc.d);
+    if(f)LMuni=L.geoJSON(f,{style:{color:getComputedStyle($('#app')).getPropertyValue('--primary').trim()||'#2F4A3A',weight:2,dashArray:'6 4',fillOpacity:.05},interactive:false}).addTo(LM)}
+  fitNear();
 }
-function recenter(){
+function drawMe(){
+  if(LMe){LM.removeLayer(LMe);LMe=null}
+  $('#meBtn').classList.toggle('on',!!(state.loc&&state.loc.src==='gps'));
+  if(state.loc&&state.loc.src==='gps')LMe=L.marker([state.loc.la,state.loc.lo],{icon:L.divIcon({className:'',html:'<div class="me-dot"><span></span></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,zIndexOffset:1000}).addTo(LM);
+}
+function fitNear(){
   if(!LM)return;
-  if(state.loc){
-    const close=near(state.f).filter(x=>x.k!=null&&x.k<25).slice(0,12).map(x=>[x.p.la,x.p.lo]);
-    if(LMuni&&!close.length){LM.fitBounds(LMuni.getBounds(),{padding:[30,30]});return}
-    const b=L.latLngBounds([[state.loc.la,state.loc.lo],...close]);LM.fitBounds(b,{padding:[50,50],maxZoom:14});
-  }else LM.setView([4.65,-74.4],10);
+  if(!state.loc){LM.setView([4.65,-74.4],10);return}
+  const close=near(state.f).filter(x=>x.k!=null&&x.k<25).slice(0,12).map(x=>[x.p.la,x.p.lo]);
+  if(LMuni&&!close.length){LM.fitBounds(LMuni.getBounds(),{padding:[30,30]});return}
+  LM.fitBounds(L.latLngBounds([[state.loc.la,state.loc.lo],...close]),{padding:[50,50],maxZoom:14});
+}
+function showMe(){
+  const go=()=>{if(!LM)return;drawMe();LM.setView([state.loc.la,state.loc.lo],15,{animate:true})};
+  if(state.loc&&state.loc.src==='gps'){go();return}
+  toast('Buscando tu ubicación…');useGPS(()=>setTimeout(go,300));
 }
 
 /* ---------- Hojas ---------- */
-function openSheet(html){const sh=$('#sheet');sh.innerHTML=`<div class="grab"></div>${html}`;sh.classList.add('on');$('#scrim').classList.add('on');sh.scrollTop=0;const f=sh.querySelector('button,a,input,select');f&&f.focus({preventScroll:true})}
-function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');state.sel=null}
+function openSheet(html){const sh=$('#sheet');sh.innerHTML=`<div class="grab"></div><button class="xclose" data-act="cerrar" aria-label="Cerrar">×</button>${html}`;sh.classList.add('on');$('#scrim').classList.add('on');sh.scrollTop=0;const f=sh.querySelector('.btn,input,select');f&&f.focus({preventScroll:true})}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
 function openFicha(id){
-  const p=byId(id);if(!p)return;state.sel=id;const k=distOf(p);
-  const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n+', '+p.m+', Colombia');
-  const go=p.la!=null?`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`:gm;
+  const p=byId(id);if(!p)return;const k=distOf(p);
+  const go=p.la!=null?`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.n+', '+p.m+', Colombia')}`;
   const facts=p.ej||p.estado==='visitado'?`<div class="fact"><small>Altitud</small><b>${esc(p.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(p.var||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${p.dir!=null?p.dir+'%':'Por confirmar'}</b></div><div class="fact"><small>En la taza</small><b>${esc(p.notes||'Por confirmar')}</b></div>`
     :`<div class="fact"><small>Municipio</small><b>${esc(p.m)}</b></div><div class="fact"><small>Estado</small><b>Por visitar</b></div>`;
   openSheet(`${p.foto?`<img class="simg" src="${esc(p.foto)}" alt="">`:''}
-   <div class="tipo">${TIPOS[p.t].one} · ${esc(p.m)}${k!=null?' · a '+fmtKm(k):''}</div><h2>${esc(p.n)}</h2>${estado(p)}
+   <div class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(p.m)}${k!=null?' · a '+fmtKm(k):''}</div><h2>${esc(p.n)}</h2>${estado(p)}
    <p class="meta" style="margin-top:10px">${esc(p.det)}</p>
    ${p.ofrece.length?`<div class="pill-o">${p.ofrece.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}
    ${p.horario?`<p class="meta" style="margin-top:8px;font-size:13px">Horario: ${esc(p.horario)}</p>`:''}
@@ -320,19 +430,20 @@ function openFicha(id){
    <div class="why"><small>Por qué este lugar para ti</small>${esc(p.why||'Es uno de los lugares que visitaremos primero en campo. Cuando haya visita, aquí irán su historia y su café.')}</div>
    ${p.ej?'<p class="meta" style="font-size:13px">Los datos de esta ficha son de ejemplo. En el piloto el contacto será directo por WhatsApp, sin comisión.</p><a class="btn" aria-disabled="true" href="#">Escribir por WhatsApp</a>'
      :`${p.wa?`<a class="btn" href="https://wa.me/${esc(p.wa)}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`:''}<a class="btn${p.wa?' alt':''}" href="${go}" target="_blank" rel="noopener">Cómo llegar</a><p class="meta" style="font-size:13px;margin-top:8px">Verifica horarios antes de ir.</p>`}
+   ${p.proc&&DB.methods.length?`<button class="btn alt" data-act="comoPreparar" data-p="${esc(p.proc)}">Cómo prepararlo en casa</button>`:''}
    <button class="btn alt" data-act="guardar" data-id="${p.id}">${P.saved.includes(p.id)?'Quitar de guardados':'Guardar'}</button>
-   <button class="btn alt" data-act="cataLugar" data-id="${p.id}">Registrar una cata aquí</button>
-   <button class="btn alt" data-act="cerrar">Cerrar</button>`);
+   <button class="btn alt" data-act="cataLugar" data-id="${p.id}">Registrar una cata aquí</button>`);
 }
 const tg=(grp,arr,sel)=>`<div class="tags" data-grp="${grp}">${arr.map(x=>`<button type="button" class="tag" data-act="tgl" aria-pressed="${sel.includes(x)}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
 const selVals=g=>[...$('#sheet').querySelectorAll(`[data-grp="${g}"] [aria-pressed="true"]`)].map(b=>b.dataset.v);
+let NEWR=4;
 function sheetCata(pid){
-  const opts=near('todos').map(x=>x.p);
+  NEWR=4;const opts=near('todos').map(x=>x.p);
   openSheet(`<h2>Nueva cata</h2><p class="meta">Anota lo que tomaste mientras lo recuerdas.</p>
    <div class="field"><label for="c-lugar">Lugar</label><select id="c-lugar">${opts.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.n)} · ${esc(p.m)}</option>`).join('')}</select></div>
    <div class="field"><label for="c-cafe">Qué tomaste</label><input type="text" id="c-cafe" placeholder="Ej.: Filtrado, lavado, Castillo" maxlength="80"></div>
+   <div class="field"><span class="lb">¿Qué tanto te gustó?</span><div id="c-r">${hearts(NEWR,'new')}</div></div>
    <div class="field"><span class="lb">Notas que sentiste</span>${tg('c-notas',NOTAS,[])}</div>
-   <div class="field"><span class="lb">Me gustó</span><div class="seg" id="c-g">${[1,2,3].map(i=>`<button type="button" class="tag" data-act="gusto" data-v="${i}" aria-pressed="${i===2}">${GUSTO[i]}</button>`).join('')}</div></div>
    <div class="field"><label for="c-nota">Tu nota</label><textarea id="c-nota" maxlength="300" placeholder="Qué te llamó la atención"></textarea></div>
    <button class="btn" data-act="guardarCata">Guardar cata</button><button class="btn alt" data-act="cerrar">Cancelar</button>`);
 }
@@ -340,12 +451,6 @@ function sheetPerfil(){
   openSheet(`<h2>Editar perfil</h2>
    <div class="field"><label for="p-nombre">Nombre</label><input type="text" id="p-nombre" value="${esc(P.nombre)}" maxlength="40"></div>
    <div class="field"><label for="p-ciudad">Ciudad</label><input type="text" id="p-ciudad" value="${esc(P.ciudad)}" maxlength="40"></div>
-   <div class="row2"><div class="field"><label for="p-metodo">Método</label><select id="p-metodo">${METODOS.map(m=>`<option ${m===P.metodo?'selected':''}>${m}</option>`).join('')}</select></div>
-   <div class="field"><label for="p-tostion">Tostión</label><select id="p-tostion">${['Clara','Media','Oscura'].map(m=>`<option ${m===P.tostion?'selected':''}>${m}</option>`).join('')}</select></div></div>
-   <div class="field"><label for="p-acidez">Acidez que prefiero</label><input type="range" id="p-acidez" min="1" max="5" value="${P.acidez}"></div>
-   <div class="field"><label for="p-cuerpo">Cuerpo que prefiero</label><input type="range" id="p-cuerpo" min="1" max="5" value="${P.cuerpo}"></div>
-   <div class="field"><span class="lb">Notas favoritas</span>${tg('p-notas',NOTAS,P.notas)}</div>
-   <div class="field"><span class="lb">Quiero explorar</span>${tg('p-explora',Object.values(DB.deps).map(d=>d.n),P.explora)}</div>
    <button class="btn" data-act="guardarPerfil">Guardar cambios</button><button class="btn alt" data-act="cerrar">Cancelar</button>`);
 }
 function sheetSug(){
@@ -368,17 +473,17 @@ async function enviarSug(btn){
   }catch(e){btn.textContent='Enviar propuesta';btn.removeAttribute('aria-disabled');$('#s-msg').textContent='No se pudo enviar. Revisa tu conexión e intenta de nuevo.'}
 }
 function sheetExport(){
-  const out={perfil:{nombre:P.nombre,ciudad:P.ciudad,metodo:P.metodo,tostion:P.tostion,acidez:P.acidez,cuerpo:P.cuerpo,notas:P.notas,explora:P.explora},catas:P.entries.map(e=>({fecha:e.f,lugar:(byId(e.pid)||{}).n,cafe:e.cafe,notas:e.notas,megusto:GUSTO[e.g],nota:e.nota})),guardados:P.saved.map(id=>(byId(id)||{}).n)};
+  const out={perfil:{nombre:P.nombre,ciudad:P.ciudad,metodo:P.metodo,tostion:P.tostion,acidez:P.acidez,cuerpo:P.cuerpo,notas:P.notas},catas:P.entries.map(e=>({fecha:e.f,lugar:(byId(e.pid)||{}).n,cafe:e.cafe,calificacion:e.r,notas:e.notas,nota:e.nota})),guardados:P.saved.map(id=>(byId(id)||{}).n)};
   openSheet(`<h2>Exportar mi bitácora</h2><p class="meta">Copia este texto y pégalo donde quieras guardarlo.</p><textarea class="xport" id="xport" readonly>${esc(JSON.stringify(out,null,2))}</textarea><button class="btn" data-act="copiar">Copiar</button><button class="btn alt" data-act="cerrar">Cerrar</button>`);
 }
 function sheetBorrar(){
-  openSheet(`<h2>Borrar mis datos</h2><p class="meta">Se borran de este celular tus catas, guardados, lecciones leídas, gustos y ubicación. Tu nombre se mantiene. No se puede deshacer.</p><button class="btn warn" data-act="confirmarBorrar">Sí, borrar todo</button><button class="btn alt" data-act="restablecer">Volver a los datos de ejemplo</button><button class="btn alt" data-act="cerrar">Cancelar</button>`);
+  openSheet(`<h2>Borrar mis datos</h2><p class="meta">Se borran de este dispositivo tu perfil, catas, guardados, lecciones leídas, respuestas y ubicación. No se puede deshacer.</p><button class="btn warn" data-act="confirmarBorrar">Sí, borrar todo</button><button class="btn alt" data-act="cerrar">Cancelar</button>`);
 }
 
-/* ---------- Navegación ---------- */
-function renderNav(){$('#nav').innerHTML=TABS.map(([k,l])=>`<button data-act="tab" data-t="${k}" ${state.tab===k?'aria-current="page"':''}><span class="pill"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>${l}</button>`).join('')}
+/* ---------- Navegación y acciones ---------- */
+function renderNav(){$('#nav').innerHTML=TABS.map(([k,l])=>`<button data-act="tab" data-t="${k}" ${state.tab===k?'aria-current="page"':''}><span class="pill"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span><span class="nl">${l}</span></button>`).join('')}
 function refresh(){
-  if(!DB.places.length&&!DB.err)return;
+  if(!DB.places.length)return;
   ({hoy:renderHoy,mapa:renderMap,historias:renderHistorias,aprende:renderAprende,perfil:renderPerfil})[state.tab]();
 }
 function show(tab){
@@ -394,20 +499,32 @@ function act(a,el){
    case 'gps':closeSheet();useGPS();break;
    case 'pickMuni':pickMuni(el.dataset.m,el.dataset.d);break;
    case 'filtro':state.f=(state.f===el.dataset.f&&el.classList.contains('intent'))?'todos':el.dataset.f;refresh();break;
+   case 'diag':openDiag();break;
+   case 'dans':DTMP[el.dataset.k]=el.dataset.v;if(DSTEP<DQ.length-1){DSTEP++;diagStep()}else{DIAG={...DTMP};store.set('fruto.diag',DIAG);closeSheet();state.f='todos';refresh();$('#v-hoy').scrollTo({top:0,behavior:'smooth'})}break;
+   case 'dback':DSTEP=Math.max(0,DSTEP-1);diagStep();break;
    case 'ficha':openFicha(id);break;
+   case 'mapfly':{const p=byId(id);if(LM&&p){LM.setView([p.la,p.lo],15)}openFicha(id);break}
    case 'story':openStory(id);break;
+   case 'lesson':openLesson(id);break;
+   case 'cat':{const t=$('#cat-'+el.dataset.c);t&&t.scrollIntoView({behavior:'smooth',block:'start'});break}
+   case 'guide':{const k=el.dataset.k;state.guide[k]=state.guide[k]===el.dataset.v?null:el.dataset.v;$('#cat-guia').innerHTML=guideHTML();break}
+   case 'comoPreparar':state.guide={proc:el.dataset.p,tos:'Media'};show('aprende');setTimeout(()=>$('#cat-guia').scrollIntoView({behavior:'smooth',block:'start'}),80);break;
    case 'cerrar':closeSheet();break;
-   case 'recentrar':recenter();break;
+   case 'yo':showMe();break;
    case 'retry':boot();break;
    case 'guardar':{const i=P.saved.indexOf(id);i<0?P.saved.push(id):P.saved.splice(i,1);saveP();const f=el.dataset.from;f&&f.startsWith('story:')?openStory(f.slice(6)):openFicha(id);if(state.tab==='perfil')renderPerfil();break}
    case 'cataLugar':sheetCata(id);break;
    case 'nuevaCata':sheetCata(null);break;
    case 'tgl':el.setAttribute('aria-pressed',el.getAttribute('aria-pressed')!=='true');break;
-   case 'gusto':el.parentElement.querySelectorAll('.tag').forEach(b=>b.setAttribute('aria-pressed',b===el));break;
-   case 'guardarCata':{const g=$('#c-g [aria-pressed="true"]');P.entries.push({id:'e'+Date.now(),f:new Date().toISOString().slice(0,10),pid:$('#c-lugar').value,cafe:$('#c-cafe').value.trim()||'Sin detalle',notas:selVals('c-notas'),g:g?+g.dataset.v:2,nota:$('#c-nota').value.trim()});saveP();closeSheet();refresh();break}
+   case 'rate':{const v=+el.dataset.v;if(id==='new'){NEWR=v;$('#c-r').innerHTML=hearts(v,'new')}else{const e=P.entries.find(x=>x.id===id);if(e){e.r=v;saveP();el.parentElement.outerHTML=hearts(v,id)}}break}
+   case 'guardarCata':{P.entries.push({id:'e'+Date.now(),f:new Date().toISOString().slice(0,10),pid:$('#c-lugar').value,cafe:$('#c-cafe').value.trim()||'Sin detalle',notas:selVals('c-notas'),r:NEWR,nota:$('#c-nota').value.trim()});saveP();closeSheet();refresh();toast('Cata guardada en tu bitácora');break}
    case 'delEntry':if(el.dataset.arm==='1'){P.entries=P.entries.filter(e=>e.id!==id);saveP();renderPerfil()}else{el.dataset.arm='1';el.textContent='Toca otra vez para borrar'}break;
+   case 'crearPerfil':{const n=$('#n-nombre').value.trim();if(!n){$('#n-nombre').focus();break}P.nombre=n;P.ciudad=$('#n-ciudad').value.trim();delete P.demo;saveP();renderPerfil();toast('Perfil creado');break}
+   case 'demo':P=DEMO();saveP();renderPerfil();break;
+   case 'salirDemo':P=EMPTY();saveP();renderPerfil();break;
    case 'editPerfil':sheetPerfil();break;
-   case 'guardarPerfil':{P.nombre=$('#p-nombre').value.trim()||'David';P.ciudad=$('#p-ciudad').value.trim()||'Bogotá';P.metodo=$('#p-metodo').value;P.tostion=$('#p-tostion').value;P.acidez=+$('#p-acidez').value;P.cuerpo=+$('#p-cuerpo').value;P.notas=selVals('p-notas');P.explora=selVals('p-explora');saveP();closeSheet();refresh();break}
+   case 'guardarPerfil':P.nombre=$('#p-nombre').value.trim();P.ciudad=$('#p-ciudad').value.trim();saveP();closeSheet();refresh();break;
+   case 'pref':{const k=el.dataset.k;P[k]=k==='tostion'?el.dataset.v:+el.dataset.v;saveP();renderPerfil();break}
    case 'nota':{const n=el.dataset.n,i=P.notas.indexOf(n);i<0?P.notas.push(n):P.notas.splice(i,1);saveP();el.setAttribute('aria-pressed',i<0);break}
    case 'leida':{const i=P.lessons.indexOf(id);i<0?P.lessons.push(id):P.lessons.splice(i,1);saveP();const on=i<0,tk=$('#tk-'+id);tk.classList.toggle('on',on);tk.textContent=on?'✓':'';el.textContent=on?'Marcar como no leída':'Marcar como leída';const n=P.lessons.filter(x=>DB.lessons.some(l=>l.id===x)).length,t=DB.lessons.length||1;$('#lprog').textContent=`Llevas ${n} de ${t} lecciones`;$('#lpct').textContent=Math.round(n/t*100)+'%';$('#lbar').style.width=(n/t*100)+'%';break}
    case 'sug':sheetSug();break;
@@ -416,8 +533,11 @@ function act(a,el){
    case 'exportar':sheetExport();break;
    case 'copiar':{const ta=$('#xport');const fb=()=>{ta.focus();ta.select()};try{navigator.clipboard.writeText(ta.value).then(()=>{el.textContent='Copiado'},fb)}catch(e){fb()}break}
    case 'borrar':sheetBorrar();break;
-   case 'confirmarBorrar':{const nm=P.nombre;P=Object.assign(DEF(),{nombre:nm,notas:[],explora:[],saved:[],lessons:[],entries:[],sugs:[]});saveP();state.loc=null;store.set('fruto.loc',null);applyTheme();closeSheet();refresh();break}
-   case 'restablecer':P=DEF();saveP();closeSheet();refresh();break;
+   case 'confirmarBorrar':P=EMPTY();saveP();DIAG=null;store.set('fruto.diag',null);state.loc=null;store.set('fruto.loc',null);applyTheme();renderLocBtn();closeSheet();show('hoy');break;
+   case 'fuentes':sheetFuentes();break;
+   case 'setFont':SET.font=el.dataset.v;store.set('fruto.ajustes',SET);applyFont();sheetFuentes();refresh();break;
+   case 'preguntas':sheetPreguntas();break;
+   case 'setAsk':SET.ask=el.dataset.v;store.set('fruto.ajustes',SET);sheetPreguntas();refresh();break;
   }
 }
 document.addEventListener('click',e=>{
@@ -426,14 +546,16 @@ document.addEventListener('click',e=>{
   const a=t.closest('[data-act]');if(a){if(a.getAttribute('aria-disabled')==='true')return;act(a.dataset.act,a);return}
   if(t.closest('#scrim'))closeSheet();
 });
+document.addEventListener('change',e=>{const s=e.target.closest('[data-change]');if(s){P[s.dataset.change]=s.value;saveP()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+let wasWide=isWide();window.addEventListener('resize',()=>{if(isWide()!==wasWide){wasWide=isWide();refresh()}});
 
 async function boot(){
-  applyTheme();renderNav();
+  applyFont();applyTheme();renderNav();renderLocBtn();
   $('#v-hoy').innerHTML='<div class="loading">Cargando cafés, fincas y asociaciones…</div>';
-  try{await loadData();DB.err=null}catch(e){
-    DB.err=e;$('#v-hoy').innerHTML=`<div class="top"><div class="brand"><b>Fruto</b><span>de la tierra</span></div></div><div class="errbox"><b>No pudimos cargar los lugares.</b><span>Revisa tu conexión. Si el problema sigue, puede que la base de datos esté en pausa por inactividad: ábrela desde el panel de Supabase para reactivarla.</span><button class="btn" data-act="retry">Intentar de nuevo</button></div>`;return}
+  try{await loadData()}catch(e){
+    $('#v-hoy').innerHTML=`<div class="wrap"><div class="errbox"><b>No pudimos cargar los lugares.</b><span>Revisa tu conexión. Si el problema sigue, puede que la base de datos esté en pausa por inactividad: ábrela desde el panel de Supabase para reactivarla.</span><button class="btn" data-act="retry">Intentar de nuevo</button></div></div>`;return}
   show(location.hash.slice(1)||'hoy');autoLocate();
 }
 boot();
