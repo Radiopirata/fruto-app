@@ -38,7 +38,7 @@ const phUrl=(k,w=800)=>`https://images.unsplash.com/${PH[k].img}?ixlib=rb-4.1.0&
 const phCredit=k=>`Foto: <a href="https://unsplash.com/@${PH[k].u}${UTM}" target="_blank" rel="noopener">${esc(PH[k].a)}</a> / <a href="https://unsplash.com/${UTM}" target="_blank" rel="noopener">Unsplash</a>`;
 const phFig=(k,w,cls='')=>`<figure class="ph ${cls}"><img src="${phUrl(k,w)}" alt="${esc(PH[k].t)}" loading="lazy"><figcaption>${phCredit(k)}</figcaption></figure>`;
 const TIPOS={cafe:{one:'Café',many:'Cafés'},finca:{one:'Finca',many:'Fincas'},asociacion:{one:'Asociación',many:'Asociaciones'}};
-const ESTADO={ejemplo:['ej','Ejemplo ilustrativo'],real_sin_visita:['re','Punto real · aún sin visita'],visitado:['vi','Visitado y verificado']};
+const ESTADO={ejemplo:['ej','Ejemplo ilustrativo'],real_sin_visita:['re','Pendiente de visita'],visitado:['vi','Visitado']};
 const CATS=[['grano','Del grano a la taza','Cómo se cultiva y se procesa el café antes de llegar a ti.'],['catar','Aprender a catar','Qué buscar en una taza y cómo ponerle palabras.'],['preparar','Preparar en casa','Molienda, agua y proporciones para que te quede rico.'],['comprar','Comprar y guardar','Leer una bolsa, escoger tostión y cuidar tu café.'],['gente','La gente del café','Quién lo siembra y cómo se organiza.']];
 
 /* ---------- Ajustes del prototipo (tipografía y pregunta inicial) ---------- */
@@ -56,7 +56,8 @@ const ASKS={
   probar:m=>`¿Qué café quieres probar en <em>${m}</em>?`
 };
 const ASK_LABEL={provoca:'¿Qué café te provoca hoy en…?',tomamos:'¿Dónde tomamos café hoy en…?',mano:'El café de…, a la mano',probar:'¿Qué café quieres probar en…?'};
-const SET=Object.assign({font:'literata',ask:'provoca'},store.get('fruto.ajustes')||{});
+const SET=Object.assign({font:'literata',ask:'provoca'},store.get('fruto.ajustes')||{});SET.font='literata';
+const VERSION='0.4';const VERSION_FECHA='29 de noviembre de 2026';
 function applyFont(){const f=FONTS[SET.font]||FONTS.literata;$('#fontDisplay').href=f[1];document.documentElement.style.setProperty('--display',f[2])}
 
 /* ---------- Datos ---------- */
@@ -245,14 +246,14 @@ const IL2C={};const ilusC=(w,h,seed,reg)=>{reg=reg||themeKey();const k=w+'x'+h+'
 /* ---------- Íconos y piezas ---------- */
 const PIN='<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
 const ICON={
- hoy:'<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
- mapa:'<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
- historias:'<path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
- aprende:'<path d="M12 21v-8"/><path d="M12 13c0-3.5-2.5-6-6-6 0 3.5 2.5 6 6 6z"/><path d="M12 15c0-3 2-5 5-5 0 3-2 5-5 5z"/>',
- perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
- cafe:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',
- finca:'<path d="M12 21v-9"/><path d="M12 12c-4 0-6-3-6-7 4 0 6 3 6 7z"/><path d="M12 15c3 0 5-2 5-5-3 0-5 2-5 5z"/><path d="M5 21h14"/>',
- asociacion:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M12.5 15.4c1-.3 2.2-.4 3.5-.4 3.3 0 6 2 6 5"/>'
+ hoy:'<path class="f" d="M7 15a5 5 0 0 1 10 0z"/><path d="M12 4.5v2.2M5.7 8.2l1.5 1.5M18.3 8.2l-1.5 1.5M3 15h18"/><path d="M4 19.5c2.7-1.6 5.3-1.6 8 0s5.3 1.6 8 0"/>',
+ mapa:'<path class="f" d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
+ historias:'<path class="f" d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
+ aprende:'<path d="M12.5 4.5c-.3 2.8-1.6 5-3.6 6.8M12.5 4.5c.4 2.6 1.6 4.6 3.4 6"/><circle class="f" cx="8.2" cy="15" r="3.8"/><circle class="f" cx="16" cy="14.3" r="3.6"/><path class="f" d="M12.5 4.5c2.6-1.8 5.6-1.4 7.5.6-2.4 1.6-5.3 1.6-7.5-.6z"/>',
+ perfil:'<circle class="f" cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+ cafe:'<path class="f" d="M5 9h11v4.6a5.4 5.4 0 0 1-5.4 5.4h-.2A5.4 5.4 0 0 1 5 13.6z"/><path d="M16 10.4h1.3a2.6 2.6 0 0 1 0 5.2h-1.8"/><path d="M3 21.2h15"/><path d="M8.6 2.6c-1 1.1.9 2.1-.1 3.3M12.4 2.6c-1 1.1.9 2.1-.1 3.3"/>',
+ finca:'<path d="M3.5 20.5c4.5-1.2 9.5-5.6 13-15"/><path class="f" d="M8.6 15.4c-3.4.5-5.6-1-6.3-3.6 3.2-.6 5.4.9 6.3 3.6z"/><path class="f" d="M14.6 9.4c-.1-3.3 1.7-5.7 4.8-6.4.2 3.2-1.7 5.6-4.8 6.4z"/><circle class="c" cx="11.6" cy="17.4" r="2.2"/><circle class="c" cx="15.4" cy="14.4" r="2.2"/>',
+ asociacion:'<path class="f" d="M7 8h10l1.9 9.4a3.4 3.4 0 0 1-3.3 4.1H8.4a3.4 3.4 0 0 1-3.3-4.1z"/><path d="M9.2 8c-.6-1.7-.2-3.3 1-4.4h3.6c1.2 1.1 1.6 2.7 1 4.4"/><circle class="c" cx="10" cy="14" r="1.35"/><circle class="c" cx="14" cy="14" r="1.35"/><circle class="c" cx="12" cy="17.3" r="1.35"/>'
 };
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
 const hearts=(n,id)=>`<span class="hearts" role="${id?'radiogroup':'img'}" aria-label="Calificación: ${n} de 5">${[1,2,3,4,5].map(i=>id?`<button class="${i<=n?'on':''}" data-act="rate" data-id="${id}" data-v="${i}" aria-label="${i} de 5">${HEART}</button>`:`<i class="${i<=n?'on':''}">${HEART}</i>`).join('')}</span>`;
@@ -266,17 +267,17 @@ const tipoTag=p=>`<span class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(
 const cardHTML=(p,k)=>`<button class="card" data-act="ficha" data-id="${p.id}"><span class="th">${imgFor(p)}</span><span class="tx"><span class="top2">${tipoTag(p)}${k!=null?`<span class="km">${fmtKm(k)}</span>`:''}</span><h3>${esc(p.n)}</h3><p>${esc(p.det)}</p>${estado(p)}</span></button>`;
 const chipsHTML=()=>[['todos','Todos'],['cafe','Cafés'],['finca','Fincas'],['asociacion','Asociaciones']].map(([k,l])=>`<button class="chip ${k!=='todos'?'c-'+k:''}" data-act="filtro" data-f="${k}" aria-pressed="${state.f===k}">${k!=='todos'?'<i></i>':''}${l}</button>`).join('');
 const storyCard=s=>`<button class="story" data-act="story" data-id="${s.id}">${s.img?`<img src="${esc(s.img)}" alt="" loading="lazy">`:`<span class="art">${ilusC(210,280,seedOf(s.id),s.d)}</span>`}<span class="shade"></span><span class="cap"><small>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m||'')}</small><b>${esc(s.nombre)}</b><i>${esc(s.lugar&&s.lugar!==s.nombre?s.lugar:'')}</i></span></button>`;
-function renderLocBtn(){$('#locBtn').innerHTML=`${PIN}<span>${state.loc?`<b>${esc(deptShort(state.loc.m))}</b><small>${state.loc.m===state.loc.d||state.loc.d.startsWith('Bogot')?'Distrito Capital':esc(deptShort(state.loc.d))}</small>`:'<b>¿Dónde estás?</b><small>Elegir ubicación</small>'}</span>`}
+function renderLocBtn(){const b=$('#locBtn');b.classList.toggle('set',!!state.loc);const lb=state.loc?`Ubicación: ${deptShort(state.loc.m)}. Cambiar`:'Elegir ubicación';b.setAttribute('aria-label',lb);b.title=lb;b.innerHTML=PIN+(state.loc?`<span class="locname">${esc(deptShort(state.loc.m))}</span>`:'')}
 
 /* ---------- Diagnóstico: 4 preguntas ---------- */
 const DQ=[
- ['nivel','¿Qué tanto sabes de café?','No hay respuestas malas: así te hablamos a tu medida.',[['empiezo','Estoy empezando','Me gusta, pero no sé mucho'],['algo','Sé algo','Quiero probar cosas nuevas'],['experto','Soy conocedor','Sé de procesos y variedades']]],
+ ['nivel','¿Qué tanto sabes de café colombiano?','',[['empiezo','Estoy empezando','Me gusta, pero no sé mucho'],['algo','Sé algo','Quiero probar cosas nuevas'],['experto','Soy conocedor','Sé de procesos y variedades']]],
  ['plan','¿Qué te gustaría hacer?','',[['tomar','Tomar un buen café ya','Una cafetería o tostadora'],['finca','Conocer una finca y a su gente','Ver de dónde sale el café'],['comprar','Comprar café para llevar','Directo a quien lo produce'],['aprender','Aprender a catar','Una cata guiada o una visita']]],
- ['sabor','¿Cómo te gusta el café?','Si no sabes, elige "Sorpréndeme".',[['dulce','Dulce y suave','Panela, caramelo, miel'],['cuerpo','Con cuerpo','Chocolate, cacao, nuez'],['frutal','Frutal y brillante','Cítricos, frutos rojos, floral'],['nose','Sorpréndeme','Todavía no lo sé']]],
- ['dist','¿Qué tan lejos quieres ir?','',[['cerca','A pie o muy cerca','Hasta 3 km'],['corto','Un trayecto corto','Hasta 20 km'],['paseo','Estoy de paseo','Hasta 80 km']]]
+ ['sabor','¿Cómo te gusta el café?','Si no sabes, elige "Sorpréndeme".',[['dulce','Dulce y suave','Panela, caramelo, miel'],['cuerpo','Con cuerpo','Chocolate, cacao, nuez'],['frutal','Frutal y brillante','Cítricos, frutos rojos, floral'],['leche','Con leche','Capuchino, latte o pintado'],['nose','Sorpréndeme','Todavía no lo sé']]],
+ ['dist','¿Qué tan lejos quieres ir?','',[['cerca','A pie','Hasta 500 m'],['corto','Un trayecto corto','Entre 1 y 3 km'],['paseo','Estoy de paseo','Entre 5 y 10 km']]]
 ];
-const SABOR={dulce:['panela','caramelo','miel','dulzor'],cuerpo:['chocolate','cacao','nuez','secos'],frutal:['cítricos','frutas','rojas','floral','acidez','brillante','durazno'],nose:[]};
-const RANGO={cerca:3,corto:20,paseo:80};
+const SABOR={dulce:['panela','caramelo','miel','dulzor'],cuerpo:['chocolate','cacao','nuez','secos'],frutal:['cítricos','frutas','rojas','floral','acidez','brillante','durazno'],leche:['chocolate','caramelo','nuez','cacao','panela'],nose:[]};
+const RANGO={cerca:.5,corto:3,paseo:10};
 function diagResults(D){
   const R=RANGO[D.dist]||20,want=SABOR[D.sabor]||[];
   return DB.places.map(p=>{
@@ -328,16 +329,16 @@ function renderHoy(){
   const st=DB.stories.filter(s=>s.d===dk).slice(0,4);
   const res=DIAG?diagResults(DIAG):null,top=res&&res[0];
   const bgu=top?(top.p.foto?esc(top.p.foto):(PH[top.p.t]?phUrl(top.p.t,900):'')):'',bg=bgu?` style="background-image:linear-gradient(to top,rgba(12,18,14,.88),rgba(12,18,14,.25) 75%),url(${bgu})"`:'';
-  const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas rápidas y te decimos a dónde ir, aunque no sepas nada de café.</p><button class="btn" data-act="diag">Empezar →</button></div>`
+  const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café colombiano${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas y te armamos una selección a tu gusto, cerca de donde estás. Cada café que califiques afina las siguientes.</p><button class="btn" data-act="diag">Empezar →</button></div>`
    :`<div class="rec ${bg?'ph':''}"${bg}><span class="eyebrow">Tu café de hoy${P.nombre?', '+esc(P.nombre):''}</span><h2>${esc(top.p.n)}</h2><p>${esc(reasonOf(top,DIAG))}</p>
      <div class="row"><button class="btn" data-act="ficha" data-id="${top.p.id}">Ver el lugar</button><button class="btn ghost" data-act="diag">Cambiar respuestas</button></div></div>
      ${res.length>1?`<div class="alts"><p class="lb">También te pueden gustar</p>${res.slice(1).map(x=>`<button class="alt" data-act="ficha" data-id="${x.p.id}"><span class="th">${imgFor(x.p)}</span><span>${tipoTag(x.p)}<b>${esc(x.p.n)}</b><small>${esc(reasonOf(x,DIAG))}</small></span></button>`).join('')}</div>`:''}
      ${DIAG.nivel==='empiezo'?`<p class="tip">¿Primera vez? Antes de ir, mira <button class="link" data-act="lesson" data-id="cata">Catar en cinco pasos</button>.</p>`:''}`;
   v.innerHTML=`<div class="wrap hoy">
-   <div class="hoy-head">${P.nombre?`<p class="hello">Hola, ${esc(P.nombre)}</p>`:''}<h1 class="ask">${(ASKS[SET.ask]||ASKS.provoca)(m)}</h1></div>
+   <div class="hoy-head">${P.nombre?`<p class="hello">Hola, ${esc(P.nombre)}</p>`:''}<h1 class="ask">${(ASKS[SET.ask]||ASKS.provoca)(`<button class="place" data-act="loc" aria-label="Cambiar ubicación">${m}</button>`)}</h1></div>
    <div class="hoy-a">${antojo}</div>
    <div class="hoy-b">
-    <div class="intents">${intents.map(([t,b,s])=>`<button class="intent i-${t}" data-act="filtro" data-f="${t}" aria-pressed="${state.f===t}"><span class="ic"><svg viewBox="0 0 24 24">${ICON[t]}</svg></span><b>${b}</b><small>${s}</small><span class="n">${cnt(t)} cerca</span></button>`).join('')}</div>
+    <div class="intents">${intents.map(([t,b,s])=>`<button class="intent i-${t}" data-act="filtro" data-f="${t}" aria-pressed="${state.f===t}"><span class="ic"><svg viewBox="0 0 24 24">${ICON[t]}</svg></span><b>${b}</b><span class="n">${cnt(t)} cerca</span></button>`).join('')}</div>
     <div class="sec"><h2>${state.f==='todos'?'Cerca de ti':TIPOS[state.f].many+' cerca de ti'}</h2>${state.f!=='todos'?'<button class="link" data-act="filtro" data-f="todos">Ver todos</button>':''}</div>
     ${!close.length&&list[0]?`<p class="far">Todavía no tenemos ${state.f==='todos'?'lugares':TIPOS[state.f].many.toLowerCase()} registrados cerca de <b>${m}</b>. Lo más cercano está a <b>${fmtKm(list[0].k)}</b>, en ${esc(list[0].p.m)}. <button class="link" data-act="sug">¿Conoces uno aquí? Propónlo</button></p>`:''}
     <div class="list">${shown.map(x=>cardHTML(x.p,x.k)).join('')||'<div class="empty">No hay lugares de este tipo todavía.</div>'}</div>
@@ -345,9 +346,10 @@ function renderHoy(){
    </div>
    <div class="hoy-c">${storiesBlock(st)}
    ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(640,220,T.seed,dk)}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
-   <p class="note">Los puntos reales vienen de datos públicos y aún no los hemos visitado. Los ejemplos ilustrativos son inventados para mostrar cómo funcionará la app.</p></div>
+   ${footHTML()}</div>
   </div>`;
 }
+const footHTML=()=>`<footer class="foot"><p>Hecho con empuje colombiano.</p><p class="ver">Prototipo, versión ${VERSION} · ${VERSION_FECHA}</p></footer>`;
 const storiesBlock=st=>st.length?`<div class="sec"><h2>Historias de la vereda</h2><button class="link" data-act="tab" data-t="historias">Ver todas</button></div><div class="stories">${st.map(storyCard).join('')}</div>`:'';
 
 /* ---------- Historias ---------- */
@@ -442,9 +444,8 @@ function renderPerfil(){
     <div class="rowline"><span>Exportar mi bitácora</span><button class="mini" data-act="exportar">Ver y copiar</button></div>
     <div class="rowline"><span>Borrar mis datos</span><button class="mini danger" data-act="borrar">Borrar</button></div></div>
    <div class="sec"><h2>Ajustes del prototipo</h2></div>
-   <div class="panel"><div class="rowline"><span>Tipografía de títulos<br><small style="color:var(--text-muted)">${esc(FONTS[SET.font][0])}</small></span><button class="mini" data-act="fuentes">Probar otras</button></div>
-    <div class="rowline"><span>Pregunta de inicio<br><small style="color:var(--text-muted)">${esc(ASK_LABEL[SET.ask])}</small></span><button class="mini" data-act="preguntas">Cambiar</button></div></div>
-   <p class="note">Tu bitácora es tuya. Puedes exportarla o borrarla cuando quieras, y no se comparte con fincas, cafés ni asociaciones.</p>
+   <div class="panel">    <div class="rowline"><span>Pregunta de inicio<br><small style="color:var(--text-muted)">${esc(ASK_LABEL[SET.ask])}</small></span><button class="mini" data-act="preguntas">Cambiar</button></div></div>
+   <p class="note">Tu bitácora es tuya. Puedes exportarla o borrarla cuando quieras, y no se comparte con fincas, cafés ni asociaciones.</p>${footHTML()}
    </div></div></div>`;
 }
 function sheetFuentes(){
@@ -505,14 +506,14 @@ function openFicha(id){
   const p=byId(id);if(!p)return;const k=distOf(p);
   const go=p.la!=null?`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.n+', '+p.m+', Colombia')}`;
   const facts=p.ej||p.estado==='visitado'?`<div class="fact"><small>Altitud</small><b>${esc(p.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(p.var||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${p.dir!=null?p.dir+'%':'Por confirmar'}</b></div><div class="fact"><small>En la taza</small><b>${esc(p.notes||'Por confirmar')}</b></div>`
-    :`<div class="fact"><small>Municipio</small><b>${esc(p.m)}</b></div><div class="fact"><small>Estado</small><b>Por visitar</b></div>`;
+    :`<div class="fact"><small>Municipio</small><b>${esc(p.m)}</b></div><div class="fact"><small>Estado</small><b>${p.estado==='visitado'?'Visitado':'Pendiente de visita'}</b></div>`;
   openSheet(`${p.foto?`<img class="simg" src="${esc(p.foto)}" alt="">`:(PH[p.t]?`${phFig(p.t,800,'simg-ph')}<p class="ref-note">Foto de referencia: todavía no tenemos fotos de este lugar.</p>`:'')}
    <div class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(p.m)}${k!=null?' · a '+fmtKm(k):''}</div><h2>${esc(p.n)}</h2>${estado(p)}
    <p class="meta" style="margin-top:10px">${esc(p.det)}</p>
    ${p.ofrece.length?`<div class="pill-o">${p.ofrece.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}
    ${p.horario?`<p class="meta" style="margin-top:8px;font-size:13px">Horario: ${esc(p.horario)}</p>`:''}
    <div class="facts">${facts}</div>
-   <div class="why"><small>Por qué este lugar para ti</small>${esc(p.why||'Es uno de los lugares que visitaremos primero en campo. Cuando haya visita, aquí irán su historia y su café.')}</div>
+   <div class="why"><small>Por qué este lugar para ti</small>${esc(p.why||'Todavía no hemos ido. Cuando lo visitemos, aquí contaremos su historia y cómo es su café.')}</div>
    ${p.ej?'<p class="meta" style="font-size:13px">Los datos de esta ficha son de ejemplo. En el piloto el contacto será directo por WhatsApp, sin comisión.</p><a class="btn" aria-disabled="true" href="#">Escribir por WhatsApp</a>'
      :`${p.wa?`<a class="btn" href="https://wa.me/${esc(p.wa)}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`:''}<a class="btn${p.wa?' alt':''}" href="${go}" target="_blank" rel="noopener">Cómo llegar</a><p class="meta" style="font-size:13px;margin-top:8px">Verifica horarios antes de ir.</p>`}
    ${p.proc&&DB.methods.length?`<button class="btn alt" data-act="comoPreparar" data-p="${esc(p.proc)}">Cómo prepararlo en casa</button>`:''}
