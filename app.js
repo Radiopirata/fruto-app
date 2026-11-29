@@ -10,8 +10,33 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const isWide=()=>matchMedia('(min-width: 960px)').matches;
 
 /* ---------- Temas, tipos y estados ---------- */
-const THEMES={cundinamarca:{seed:11},huila:{seed:23},narino:{seed:37},eje:{seed:51}};
-const THEME_BY_DEPT={'Cundinamarca':'cundinamarca','Bogotá, D.C.':'cundinamarca','Huila':'huila','Nariño':'narino','Quindio':'eje','Quindío':'eje','Risaralda':'eje','Caldas':'eje'};
+const THEMES={cundinamarca:{seed:11},huila:{seed:23},narino:{seed:37},eje:{seed:51},sierra:{seed:67}};
+const THEME_BY_DEPT={'Cundinamarca':'cundinamarca','Bogotá, D.C.':'cundinamarca','Huila':'huila','Nariño':'narino','Quindio':'eje','Quindío':'eje','Risaralda':'eje','Caldas':'eje','Magdalena':'sierra','Cesar':'sierra','La Guajira':'sierra'};
+/* Fotos de Unsplash: se enlazan desde Unsplash (hotlink) y siempre muestran el crédito del autor. */
+const UTM='?utm_source=fruto_de_la_tierra&utm_medium=referral';
+const PH={
+ portada:{id:'JwGwq7dXzAo',img:'photo-1781900589073-d3bbf312d713',a:'Diego Castañeda',u:'disfruta_cafe',t:'Cerezas maduras en Risaralda'},
+ finca:{id:'y-_UB5dzTXE',img:'photo-1781900592432-f90aa7427798',a:'Diego Castañeda',u:'disfruta_cafe',t:'Ladera cafetera con palmas'},
+ cafe:{id:'W6etvqOQ18s',img:'photo-1701292316848-e58ed6815b9c',a:'Diego Castañeda',u:'disfruta_cafe',t:'Taza de café en bandeja de madera'},
+ asociacion:{id:'obV_LM0KjxY',img:'photo-1524350876685-274059332603',a:'Tina Guina',u:'kittinskie',t:'Café verde en costal'},
+ taza:{id:'Js7VCHGIuEs',img:'photo-1736798940728-e7427493509d',a:'Diego Castañeda',u:'disfruta_cafe',t:'Taza de café'},
+ costales:{id:'fIVD9x3JvDo',img:'photo-1535246785412-526b774dd1ef',a:'Jon Tyson',u:'jontyson',t:'Costales de café'},
+ cosecha:{id:'vJ3KldG86Eo',img:'photo-1586095516671-d085ff58cdd4',a:'Eduardo Gorghetto',u:'egorghetto',t:'Cerezas de café'},
+ fermento:{id:'DSpl4Dhwglo',img:'photo-1670758566316-13ea9d10580d',a:'George Dagerotip',u:'dagerotip',t:'Fermentación del café'},
+ cata:{id:'VXIOMNlnSos',img:'photo-1558996111-47c0eab5f737',a:'René Porter',u:'reneporter',t:'Cata de café'},
+ molino:{id:'SavvrG-yFXE',img:'photo-1769625602607-7cdee0b58e42',a:'Diego Castañeda',u:'disfruta_cafe',t:'Molino y granos'},
+ leche:{id:'RFHFV7lVQBY',img:'photo-1502462041640-b3d7e50d0662',a:'Jonas Jacobsson',u:'jonasjacobsson',t:'Café con leche'},
+ v60:{id:'a0v-gPTSopg',img:'photo-1758221052634-33f352d1318b',a:'Marie G.',u:'mindandcoffee',t:'Filtrado en V60'},
+ chemex:{id:'WbdkFHDFbTg',img:'photo-1587955245893-389f2215c6eb',a:'Kevin Canlas',u:'kvncnls',t:'Chemex'},
+ moka:{id:'mn2tsPe6Oe8',img:'photo-1581701663554-291c6c9e56d2',a:'Brent Ninaber',u:'brentninaber',t:'Moka italiana'},
+ prensa:{id:'flrcFG0rvZU',img:'photo-1639906512494-dd4a536abc4e',a:'Sorin Gheorghita',u:'sxtcxtc',t:'Prensa francesa'},
+ espresso:{id:'So7cyDtlmls',img:'photo-1609050471053-8636409f9f5b',a:'Nathan Dumlao',u:'nate_dumlao',t:'Espresso'}
+};
+const LESSON_PH={especialidad:'taza',etiqueta:'costales','asociaciones-l':'asociacion',describir:'cata',molienda:'molino',cosecha:'cosecha',defectos:'fermento',tostiones:'leche'};
+const METHOD_PH={v60:'v60',chemex:'chemex',moka:'moka',prensa:'prensa',espresso:'espresso'};
+const phUrl=(k,w=800)=>`https://images.unsplash.com/${PH[k].img}?ixlib=rb-4.1.0&auto=format&fit=crop&w=${w}&q=70`;
+const phCredit=k=>`Foto: <a href="https://unsplash.com/@${PH[k].u}${UTM}" target="_blank" rel="noopener">${esc(PH[k].a)}</a> / <a href="https://unsplash.com/${UTM}" target="_blank" rel="noopener">Unsplash</a>`;
+const phFig=(k,w,cls='')=>`<figure class="ph ${cls}"><img src="${phUrl(k,w)}" alt="${esc(PH[k].t)}" loading="lazy"><figcaption>${phCredit(k)}</figcaption></figure>`;
 const TIPOS={cafe:{one:'Café',many:'Cafés'},finca:{one:'Finca',many:'Fincas'},asociacion:{one:'Asociación',many:'Asociaciones'}};
 const ESTADO={ejemplo:['ej','Ejemplo ilustrativo'],real_sin_visita:['re','Punto real · aún sin visita'],visitado:['vi','Visitado y verificado']};
 const CATS=[['grano','Del grano a la taza','Cómo se cultiva y se procesa el café antes de llegar a ti.'],['catar','Aprender a catar','Qué buscar en una taza y cómo ponerle palabras.'],['preparar','Preparar en casa','Molienda, agua y proporciones para que te quede rico.'],['comprar','Comprar y guardar','Leer una bolsa, escoger tostión y cuidar tu café.'],['gente','La gente del café','Quién lo siembra y cómo se organiza.']];
@@ -85,7 +110,7 @@ async function autoLocate(){
   if(state.loc&&state.loc.src==='manual')return;
   try{const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted')useGPS()}catch(e){}
 }
-const QUICK=[['Tena','Cundinamarca'],['Zipacón','Cundinamarca'],['Bogotá, D.C.','Bogotá, D.C.'],['Pitalito','Huila'],['La Unión','Nariño'],['Salento','Quindio']];
+const QUICK=[['Tena','Cundinamarca'],['Zipacón','Cundinamarca'],['Bogotá, D.C.','Bogotá, D.C.'],['Pitalito','Huila'],['Buesaco','Nariño'],['Salento','Quindio'],['Santa Marta','Magdalena']];
 async function openLocSheet(){
   openSheet(`<h2>¿Dónde estás?</h2><p class="meta">Usamos tu municipio para mostrarte cafés, fincas y asociaciones cercanas. Tu ubicación no se guarda en ningún servidor.</p>
    ${state.locErr?`<p class="warnline">${esc(state.locErr)}</p>`:''}
@@ -119,44 +144,103 @@ let DIAG=store.get('fruto.diag');
 const byId=id=>DB.places.find(p=>p.id===id);
 const toks=s=>(s||'').toLowerCase().split(/[^a-záéíóúñ]+/).filter(w=>w.length>3&&w!=='suaves');
 let toastT;function toast(msg){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');$('#app').appendChild(t)}t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3500)}
-/* Ilustración propia: cielo con cúmulos punteados, cordillera, cafetal con cerezas, plátano y pastos. Toma los colores del departamento. */
-let ILN=0;
-function ilus(w,h,seed){
-  const r=rng(seed),id='il'+(ILN++)+'x',f=n=>n.toFixed(1),R=(a,b)=>a+r()*(b-a);
-  let s=`<svg class="ilus" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
-<filter id="${id}r" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="${seed%100}"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter>
-<filter id="${id}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
-<pattern id="${id}d" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" class="i-dot"/></pattern>
-<clipPath id="${id}c"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#${id}c)"><rect class="i-sky" width="${w}" height="${h}"/>`;
-  const nc=Math.max(2,Math.round(w/150));
+/* Ilustración v2: grabado/linóleo en capas, con un rasgo propio por región.
+   Usa los tokens del tema: --sky --sky2 --cloud --hero --primary --leaf --accent --earth --cherry --sea */
+function rng2(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let IL2N=0;
+function ilus2(w,h,region,seed){
+  const r=rng2(seed||7),R=(a,b)=>a+r()*(b-a),f=n=>(+n).toFixed(1),id='jq'+(IL2N++)+'_';
+  const sky=`<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>`;
+  let s=`<svg class="ilus2" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${sky}
+  <filter id="${id}r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${(seed||7)%97}"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+  <filter id="${id}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  0 0 0 .55 0"/></filter>
+  <pattern id="${id}h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hero)" stroke-width="1.2" opacity=".45"/></pattern>
+  <pattern id="${id}d" width="4.5" height="4.5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".9" style="fill:var(--sky)" opacity=".75"/></pattern>
+  <clipPath id="${id}c"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#${id}c)">
+  <rect width="${w}" height="${h}" fill="url(#${id}s)"/>`;
+  // Sol con anillos de grabado
+  const sx=w*R(.68,.84),sy=h*R(.16,.26),sr=Math.min(w,h)*.075;
+  s+=`<g style="stroke:var(--accent)" fill="none" opacity=".55">${[1.5,1.95,2.4].map(k=>`<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr*k)}" stroke-width="1.2"/>`).join('')}</g><circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr)}" style="fill:var(--accent)"/>`;
+  // Nubes: cúmulos con sombra punteada
+  const nc=Math.max(2,Math.round(w/170));
   for(let c=0;c<nc;c++){
-    const cw=R(.24,.36)*w,ch=R(.12,.19)*h,cx=(c+R(.2,.8))/nc*w,cy=R(.26,.4)*h;let blobs='',shade='';const n=11+Math.floor(r()*6);
-    for(let i=0;i<n;i++){const t=i/(n-1),x=cx-cw/2+t*cw,top=Math.sin(t*Math.PI)*ch,rad=R(.3,.5)*ch+top*.3,y=cy-top*.55+R(-4,4);
-      blobs+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}"/>`;shade+=`<circle cx="${f(x+rad*.15)}" cy="${f(y+rad*.45)}" r="${f(rad*.7)}"/>`}
-    s+=`<g filter="url(#${id}r)"><g class="i-cloud">${blobs}<rect x="${f(cx-cw/2)}" y="${f(cy)}" width="${f(cw)}" height="${f(ch*.5)}" rx="${f(ch*.25)}"/></g><g fill="url(#${id}d)">${shade}</g></g>`;
+    const cw=R(.22,.32)*w,ch=R(.1,.16)*h,cx=(c+R(.15,.85))/nc*w,cy=R(.2,.34)*h;let b='',sh='';const n=10+Math.floor(r()*6);
+    for(let i=0;i<n;i++){const t=i/(n-1),x=cx-cw/2+t*cw,top=Math.sin(t*Math.PI)*ch,rad=R(.32,.5)*ch+top*.32,y=cy-top*.5+R(-3,3);
+      b+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}"/>`;sh+=`<circle cx="${f(x+rad*.12)}" cy="${f(y+rad*.5)}" r="${f(rad*.72)}"/>`}
+    s+=`<g filter="url(#${id}r)"><g style="fill:var(--cloud)">${b}<rect x="${f(cx-cw/2)}" y="${f(cy)}" width="${f(cw)}" height="${f(ch*.45)}" rx="${f(ch*.22)}"/></g><g fill="url(#${id}d)">${sh}</g></g>`;
   }
-  const ridge=(base,amp,cls)=>{let d=`M0,${h}L0,${f(base)}`;const n=9;for(let i=1;i<=n;i++){const x=i/n*w,y=base-Math.abs(Math.sin(i*1.7+seed))*amp-R(0,amp*.4);d+=`Q${f(x-w/n/2)},${f(y-R(0,amp*.5))} ${f(x)},${f(y)}`}return `<path class="${cls}" d="${d}L${w},${h}Z"/>`};
-  s+=`<g filter="url(#${id}r)">${ridge(h*.62,h*.14,'i-far')}${ridge(h*.72,h*.1,'i-near')}</g>`;
-  let gr='';for(let i=0;i<Math.round(w/5.5);i++){const x=R(0,w),len=R(.12,.3)*h,bend=R(-14,14);gr+=`<path d="M${f(x)},${h}Q${f(x+bend*.3)},${f(h-len*.6)} ${f(x+bend)},${f(h-len)}" stroke-width="${f(R(1,2.2))}"/>`}
-  s+=`<g class="i-grass">${gr}</g>`;
-  let pl='';const np=Math.max(1,Math.round(w/200));
-  for(let i=0;i<np;i++){const x=R(.05,.95)*w,top=h*R(.42,.55),sx=x,sy=top+20;
-    pl+=`<path class="i-stem" d="M${f(x-3)},${h}L${f(x-2)},${f(sy)}L${f(x+2)},${f(sy)}L${f(x+3)},${h}Z"/>`;
-    for(let k=0;k<5;k++){const ang=-Math.PI/2+R(-1.3,1.3),L=h*R(.22,.32),ex=sx+Math.cos(ang)*L,ey=sy+Math.sin(ang)*L*.75+L*.25,mx=(sx+ex)/2,my=(sy+ey)/2-L*.12,dx=ex-sx,dy=ey-sy,dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,wd=L*.2;
-      pl+=`<path class="${k%2?'i-l3':'i-l1'}" d="M${f(sx)},${f(sy)}Q${f(mx+nx*wd)},${f(my+ny*wd)} ${f(ex)},${f(ey)}Q${f(mx-nx*wd)},${f(my-ny*wd)} ${f(sx)},${f(sy)}Z"/><path class="i-rib" d="M${f(sx)},${f(sy)}Q${f(mx)},${f(my)} ${f(ex)},${f(ey)}"/>`}}
-  s+=`<g filter="url(#${id}r)">${pl}</g>`;
-  let cf='',chs='',fl='';const ns=Math.max(4,Math.round(w/55));
-  for(let i=0;i<ns;i++){const cx=(i+R(.1,.9))/ns*w,cy=h*R(.8,.93),rw=R(32,50),rh=R(28,40);
-    cf+=`<ellipse class="i-l2" cx="${f(cx)}" cy="${f(cy+4)}" rx="${f(rw*.85)}" ry="${f(rh*.7)}"/>`;
-    for(let k=0;k<58;k++){const a=R(0,Math.PI*2),d=Math.sqrt(r()),x=cx+Math.cos(a)*rw*d,y=cy+Math.sin(a)*rh*d*.8,rot=R(0,180),cls=['i-l1','i-l2','i-l3'][Math.floor(r()*3)];
-      cf+=`<ellipse class="${cls}" cx="${f(x)}" cy="${f(y)}" rx="${f(R(6,11))}" ry="${f(R(2.8,4.6))}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})"/>`}
-    for(let k=0;k<7;k++){const x=cx+R(-rw*.7,rw*.7),y=cy+R(-rh*.4,rh*.4);for(let j=0;j<4;j++)chs+=`<circle cx="${f(x+R(-4,4))}" cy="${f(y+R(-3,3))}" r="${f(R(1.6,2.6))}"/>`}
-    for(let k=0;k<3;k++)fl+=`<circle cx="${f(cx+R(-rw,rw))}" cy="${f(cy+R(-rh*.6,rh*.2))}" r="${f(R(1.5,3))}"/>`}
-  s+=`<g filter="url(#${id}r)">${cf}</g><g class="i-ch">${chs}</g><g class="i-fl">${fl}</g><rect class="i-grain" width="${w}" height="${h}" filter="url(#${id}g)"/></g></svg>`;
+  // Cordilleras con perspectiva atmosférica
+  const ridge=(base,amp,n,cls,op,hatch)=>{let d=`M0,${h}L0,${f(base)}`;const pts=[];for(let i=1;i<=n;i++){const x=i/n*w,y=base-Math.abs(Math.sin(i*1.9+(seed||7)))*amp-R(0,amp*.35);pts.push([x,y]);d+=`Q${f(x-w/n/2)},${f(y-R(amp*.1,amp*.6))} ${f(x)},${f(y)}`}
+    d+=`L${w},${h}Z`;return `<path d="${d}" style="fill:var(${cls})" opacity="${op}"/>${hatch?`<path d="${d}" fill="url(#${id}h)" opacity=".5"/>`:''}`};
+  const L=[];
+  // Rasgo regional
+  if(region==='sierra'){
+    // picos nevados que bajan al mar
+    let pk='';const px=w*R(.25,.4),py=h*.3;
+    pk+=`<path d="M${f(px-w*.32)},${f(h*.62)}L${f(px-w*.08)},${f(py+h*.08)}L${f(px)},${f(py)}L${f(px+w*.07)},${f(py+h*.06)}L${f(px+w*.35)},${f(h*.62)}Z" style="fill:var(--hero)" opacity=".55"/>`;
+    pk+=`<path d="M${f(px-w*.035)},${f(py+h*.05)}L${f(px)},${f(py)}L${f(px+w*.03)},${f(py+h*.04)}L${f(px+w*.01)},${f(py+h*.06)}L${f(px-w*.01)},${f(py+h*.045)}Z" style="fill:var(--cloud)"/>`;
+    L.push(`<g filter="url(#${id}r)">${pk}</g>`);
+    L.push(`<g filter="url(#${id}r)">${ridge(h*.66,h*.12,8,'--primary',.85,true)}</g>`);
+    // mar
+    let sea=`<rect x="0" y="${f(h*.74)}" width="${w}" height="${f(h*.26)}" style="fill:var(--sea)"/>`;
+    for(let i=0;i<Math.round(w/14);i++){const x=R(0,w),y=R(h*.76,h*.9),l=R(8,22);sea+=`<line x1="${f(x)}" y1="${f(y)}" x2="${f(x+l)}" y2="${f(y)}" style="stroke:var(--cloud)" stroke-width="1.4" opacity=".7" stroke-linecap="round"/>`}
+    L.push(sea);
+    // palma en primer plano
+    const tx=w*R(.78,.9),ty=h*.5;let pm=`<path d="M${f(tx-3)},${h}Q${f(tx-10)},${f(h*.75)} ${f(tx)},${f(ty)}L${f(tx+4)},${f(ty)}Q${f(tx-4)},${f(h*.75)} ${f(tx+5)},${h}Z" style="fill:var(--hero)"/>`;
+    for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.5,len=h*R(.16,.22),ex=tx+Math.cos(a)*len,ey=ty+Math.sin(a)*len*.6+len*.35;pm+=`<path d="M${f(tx)},${f(ty)}Q${f((tx+ex)/2)},${f(ty-len*.25)} ${f(ex)},${f(ey)}" style="stroke:var(--primary)" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+    L.push(`<g filter="url(#${id}r)">${pm}</g>`);
+  }else if(region==='narino'){
+    const vx=w*R(.3,.45),vy=h*.32,vw=w*.28;
+    L.push(`<g filter="url(#${id}r)"><path d="M${f(vx-vw)},${f(h*.66)}L${f(vx-vw*.14)},${f(vy)}L${f(vx+vw*.14)},${f(vy)}L${f(vx+vw)},${f(h*.66)}Z" style="fill:var(--hero)" opacity=".6"/><path d="M${f(vx-vw*.14)},${f(vy)}L${f(vx+vw*.14)},${f(vy)}L${f(vx+vw*.24)},${f(vy+h*.06)}L${f(vx+vw*.05)},${f(vy+h*.04)}L${f(vx-vw*.1)},${f(vy+h*.07)}L${f(vx-vw*.24)},${f(vy+h*.06)}Z" style="fill:var(--cloud)" opacity=".9"/><path d="M${f(vx-vw)},${f(h*.66)}L${f(vx-vw*.14)},${f(vy)}L${f(vx+vw)},${f(h*.66)}Z" fill="url(#${id}h)" opacity=".35"/></g>`);
+    // colcha nariñense: parcelas dentro de la loma
+    const hill=`M0,${h}L0,${f(h*.6)}Q${f(w*.25)},${f(h*.5)} ${f(w*.5)},${f(h*.58)}Q${f(w*.78)},${f(h*.66)} ${w},${f(h*.55)}L${w},${h}Z`;
+    let q='';const cols=['--leaf','--earth','--primary','--accent','--leaf','--earth'];
+    for(let row=0;row<6;row++){let x=-20;const y=h*(.5+row*.07);while(x<w){const ww=R(w*.07,w*.16),c=cols[Math.floor(r()*cols.length)];
+      q+=`<path d="M${f(x)},${f(y+R(-6,6))}L${f(x+ww)},${f(y+R(-10,4))}L${f(x+ww+R(-8,8))},${f(y+h*.075)}L${f(x+R(-8,8))},${f(y+h*.08)}Z" style="fill:var(${c});stroke:var(--hero)" stroke-width="1" opacity="${c==='--accent'?'.55':'.85'}"/>`;x+=ww}}
+    L.push(`<clipPath id="${id}k"><path d="${hill}"/></clipPath><g filter="url(#${id}r)"><path d="${hill}" style="fill:var(--leaf)"/><g clip-path="url(#${id}k)">${q}</g></g>`);
+  }else if(region==='huila'){
+    L.push(`<g filter="url(#${id}r)">${ridge(h*.5,h*.12,8,'--hero',.5,true)}</g>`);
+    // terrazas de tierra roja con curvas de nivel
+    let tr='';for(let k=0;k<6;k++){const y0=h*(.58+k*.045);let d=`M0,${h}L0,${f(y0)}`;for(let i=1;i<=8;i++){const x=i/8*w;d+=`Q${f(x-w/16)},${f(y0-R(6,18))} ${f(x)},${f(y0+R(-4,4))}`}d+=`L${w},${h}Z`;tr+=`<path d="${d}" style="fill:var(${k%2?'--earth':'--primary'})" opacity="${f(.55+k*.08)}"/>`}
+    L.push(`<g filter="url(#${id}r)">${tr}</g>`);
+  }else if(region==='eje'){
+    L.push(`<g filter="url(#${id}r)">${ridge(h*.52,h*.12,8,'--hero',.5,true)}${ridge(h*.62,h*.1,8,'--primary',.85,false)}</g>`);
+    // palmas de cera y guadua
+    let pc='';for(let k=0;k<3;k++){const x=w*R(.08,.6),top=h*R(.18,.3);pc+=`<line x1="${f(x)}" y1="${h}" x2="${f(x+R(-4,4))}" y2="${f(top)}" style="stroke:var(--cloud)" stroke-width="${f(R(4,5.5))}" opacity=".95"/>`;
+      for(let j=0;j<8;j++){const a=-Math.PI/2+(j-3.5)*.5,l=R(26,38);pc+=`<path d="M${f(x)},${f(top)}q${f(Math.cos(a)*l*.6)},${f(-8)} ${f(Math.cos(a)*l)},${f(Math.sin(a)*l*.5+8)}" style="stroke:var(--leaf)" stroke-width="4" fill="none" stroke-linecap="round"/>`}}
+    let gd='';const gx=w*R(.72,.88);for(let k=0;k<9;k++){const x=gx+R(-18,18),top=h*R(.32,.5),bend=R(-30,30);gd+=`<path d="M${f(x)},${h}Q${f(x+bend*.3)},${f((h+top)/2)} ${f(x+bend)},${f(top)}" style="stroke:var(--leaf)" stroke-width="3.2" fill="none"/>`;for(let j=1;j<6;j++){const t=j/6,yy=h-(h-top)*t;gd+=`<circle cx="${f(x+bend*t*t)}" cy="${f(yy)}" r="2" style="fill:var(--hero)"/>`}}
+    L.push(`<g filter="url(#${id}r)">${pc}${gd}</g>`);
+  }else{ // cundinamarca: montañas en niebla, sombrío de plátano
+    L.push(`<g filter="url(#${id}r)">${ridge(h*.46,h*.12,8,'--hero',.38,false)}</g>`);
+    L.push(`<rect x="0" y="${f(h*.44)}" width="${w}" height="${f(h*.07)}" style="fill:var(--cloud)" opacity=".55"/>`);
+    L.push(`<g filter="url(#${id}r)">${ridge(h*.56,h*.1,8,'--hero',.6,true)}</g>`);
+    L.push(`<rect x="0" y="${f(h*.55)}" width="${w}" height="${f(h*.05)}" style="fill:var(--cloud)" opacity=".4"/>`);
+    L.push(`<g filter="url(#${id}r)">${ridge(h*.66,h*.08,9,'--primary',.9,false)}</g>`);
+    let pl='';const x=w*R(.72,.86),top=h*.42;pl+=`<path d="M${f(x-3)},${h}L${f(x-2)},${f(top+18)}L${f(x+2)},${f(top+18)}L${f(x+3)},${h}Z" style="fill:var(--hero)"/>`;
+    for(let k=0;k<6;k++){const a=-Math.PI/2+(k-2.5)*.55,Lr=h*R(.2,.28),ex=x+Math.cos(a)*Lr,ey=top+18+Math.sin(a)*Lr*.7+Lr*.28,mx=(x+ex)/2,my=(top+18+ey)/2-Lr*.12,dx=ex-x,dy=ey-top-18,dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,wd=Lr*.2;
+      pl+=`<path d="M${f(x)},${f(top+18)}Q${f(mx+nx*wd)},${f(my+ny*wd)} ${f(ex)},${f(ey)}Q${f(mx-nx*wd)},${f(my-ny*wd)} ${f(x)},${f(top+18)}Z" style="fill:var(${k%2?'--leaf':'--primary'})"/><path d="M${f(x)},${f(top+18)}Q${f(mx)},${f(my)} ${f(ex)},${f(ey)}" style="stroke:var(--hero)" stroke-width="1" fill="none" opacity=".6"/>`}
+    L.push(`<g filter="url(#${id}r)">${pl}</g>`);
+  }
+  s+=L.join('');
+  // Primer plano: rama de café con hojas de nervadura, cerezas en tres grados de maduración y flores
+  const branch=(x0,y0,dir,len,n)=>{let o='',lv='',ch='';const cx1=x0+dir*len*.5,cy1=y0-len*.35,ex=x0+dir*len,ey=y0-len*.1;
+    o+=`<path d="M${f(x0)},${f(y0)}Q${f(cx1)},${f(cy1)} ${f(ex)},${f(ey)}" style="stroke:var(--hero)" stroke-width="${f(5*(h/520))}" fill="none" stroke-linecap="round"/>`;
+    for(let i=1;i<=n;i++){const t=i/(n+1),bx=(1-t)*(1-t)*x0+2*(1-t)*t*cx1+t*t*ex,by=(1-t)*(1-t)*y0+2*(1-t)*t*cy1+t*t*ey;
+      for(const side of[-1,1]){const a=(dir>0?-.9:-2.25)+side*R(.5,.9),ll=R(44,66)*(1-t*.25)*(h/520),lx=bx+Math.cos(a)*ll,ly=by+Math.sin(a)*ll,mx=(bx+lx)/2,my=(by+ly)/2,nx=-(ly-by)/ll,ny=(lx-bx)/ll,wd=ll*.28;
+        lv+=`<path d="M${f(bx)},${f(by)}Q${f(mx+nx*wd)},${f(my+ny*wd)} ${f(lx)},${f(ly)}Q${f(mx-nx*wd)},${f(my-ny*wd)} ${f(bx)},${f(by)}Z" style="fill:var(${side>0?'--primary':'--leaf'})"/><path d="M${f(bx)},${f(by)}L${f(lx)},${f(ly)}" style="stroke:var(--hero)" stroke-width=".9" opacity=".7"/>`;}
+      const nC=3+Math.floor(r()*3);for(let k=0;k<nC;k++){const tone=r(),col=tone<.62?'--cherry':tone<.85?'--accent':'--leaf';ch+=`<circle cx="${f(bx+R(-10,10)*(h/520))}" cy="${f(by+R(2,14)*(h/520))}" r="${f(R(5,7)*(h/520))}" style="fill:var(${col});stroke:var(--hero)" stroke-width=".8"/>`}
+      if(r()<.35)ch+=`<g style="fill:var(--cloud)">${[0,1,2,3,4].map(k=>{const a=k*1.256;return `<ellipse cx="${f(bx+Math.cos(a)*4)}" cy="${f(by-8+Math.sin(a)*4)}" rx="3" ry="1.6" transform="rotate(${f(a*57.3)} ${f(bx+Math.cos(a)*4)} ${f(by-8+Math.sin(a)*4)})"/>`}).join('')}</g>`;}
+    return `<g filter="url(#${id}r)">${o}${lv}</g>${ch}`};
+  if(region!=='sierra'){s+=branch(-10,h*.98,1,w*.5,5)}
+  s+=branch(w+10,h*1.0,-1,w*.4,4);
+  // pastos
+  let gr='';for(let i=0;i<Math.round(w/7);i++){const x=R(0,w),len=R(.06,.16)*h,b=R(-10,10);gr+=`<path d="M${f(x)},${h}q${f(b*.3)},${f(-len*.6)} ${f(b)},${f(-len)}" stroke-width="${f(R(1,2))}"/>`}
+  s+=`<g style="stroke:var(--hero)" fill="none" opacity=".7">${gr}</g>`;
+  s+=`<rect width="${w}" height="${h}" filter="url(#${id}g)" style="mix-blend-mode:multiply" opacity=".55"/></g></svg>`;
   return s;
 }
-/* Caché: misma ilustración, ids únicos en cada uso */
-const ILC={};const ilusC=(w,h,seed)=>{const k=w+'x'+h+'x'+seed;if(!ILC[k])ILC[k]=ilus(w,h,seed);const u='u'+(ILN++)+'_';return ILC[k].replace(/il\d+x/g,m=>u+m)};
+
+const IL2C={};const ilusC=(w,h,seed,reg)=>{reg=reg||themeKey();const k=w+'x'+h+'x'+seed+reg;if(!IL2C[k])IL2C[k]=ilus2(w,h,reg,seed);const u='jq'+(IL2N++)+'_';return IL2C[k].replace(/jq\d+_/g,u)};
 
 /* ---------- Íconos y piezas ---------- */
 const PIN='<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
@@ -174,14 +258,14 @@ const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3
 const hearts=(n,id)=>`<span class="hearts" role="${id?'radiogroup':'img'}" aria-label="Calificación: ${n} de 5">${[1,2,3,4,5].map(i=>id?`<button class="${i<=n?'on':''}" data-act="rate" data-id="${id}" data-v="${i}" aria-label="${i} de 5">${HEART}</button>`:`<i class="${i<=n?'on':''}">${HEART}</i>`).join('')}</span>`;
 const TABS=[['hoy','Hoy'],['mapa','Mapa'],['historias','Historias'],['aprende','Aprende'],['perfil','Perfil']];
 const thumb=()=>`<svg viewBox="0 0 84 84" preserveAspectRatio="xMidYMid slice" class="land" aria-hidden="true"><rect width="84" height="84" style="fill:var(--hero)"/><circle class="sun" cx="62" cy="22" r="9"/><ellipse class="h1" cx="30" cy="78" rx="62" ry="34"/><ellipse class="h2" cx="64" cy="84" rx="48" ry="26"/><ellipse class="h3" cx="20" cy="96" rx="58" ry="26"/></svg>`;
-const imgFor=p=>p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:thumb();
+const imgFor=p=>p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:(PH[p.t]?`<img class="ref" src="${phUrl(p.t,240)}" alt="" loading="lazy">`:thumb());
 const estado=p=>{const [c,l]=ESTADO[p.estado]||ESTADO.ejemplo;return `<span class="est ${c==='ej'?'ej':'re'}">${l}</span>`};
 const distOf=p=>state.loc&&p.la!=null?km(state.loc.la,state.loc.lo,p.la,p.lo):null;
 const near=tipo=>DB.places.filter(p=>tipo==='todos'||p.t===tipo).map(p=>({p,k:distOf(p)})).sort((a,b)=>(a.k??1e9)-(b.k??1e9));
 const tipoTag=p=>`<span class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(p.m)}</span>`;
 const cardHTML=(p,k)=>`<button class="card" data-act="ficha" data-id="${p.id}"><span class="th">${imgFor(p)}</span><span class="tx"><span class="top2">${tipoTag(p)}${k!=null?`<span class="km">${fmtKm(k)}</span>`:''}</span><h3>${esc(p.n)}</h3><p>${esc(p.det)}</p>${estado(p)}</span></button>`;
 const chipsHTML=()=>[['todos','Todos'],['cafe','Cafés'],['finca','Fincas'],['asociacion','Asociaciones']].map(([k,l])=>`<button class="chip ${k!=='todos'?'c-'+k:''}" data-act="filtro" data-f="${k}" aria-pressed="${state.f===k}">${k!=='todos'?'<i></i>':''}${l}</button>`).join('');
-const storyCard=s=>`<button class="story" data-act="story" data-id="${s.id}">${s.img?`<img src="${esc(s.img)}" alt="" loading="lazy">`:`<span class="art">${ilusC(210,280,seedOf(s.id))}</span>`}<span class="shade"></span><span class="cap"><small>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m||'')}</small><b>${esc(s.nombre)}</b><i>${esc(s.lugar&&s.lugar!==s.nombre?s.lugar:'')}</i></span></button>`;
+const storyCard=s=>`<button class="story" data-act="story" data-id="${s.id}">${s.img?`<img src="${esc(s.img)}" alt="" loading="lazy">`:`<span class="art">${ilusC(210,280,seedOf(s.id),s.d)}</span>`}<span class="shade"></span><span class="cap"><small>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m||'')}</small><b>${esc(s.nombre)}</b><i>${esc(s.lugar&&s.lugar!==s.nombre?s.lugar:'')}</i></span></button>`;
 function renderLocBtn(){$('#locBtn').innerHTML=`${PIN}<span>${state.loc?`<b>${esc(deptShort(state.loc.m))}</b><small>${state.loc.m===state.loc.d||state.loc.d.startsWith('Bogot')?'Distrito Capital':esc(deptShort(state.loc.d))}</small>`:'<b>¿Dónde estás?</b><small>Elegir ubicación</small>'}</span>`}
 
 /* ---------- Diagnóstico: 4 preguntas ---------- */
@@ -243,7 +327,7 @@ function renderHoy(){
   const intents=[['cafe','Tomar un café','Cafés y tostadoras'],['finca','Visitar una finca','Pequeños productores'],['asociacion','Asociaciones','Compra a varias familias']];
   const st=DB.stories.filter(s=>s.d===dk).slice(0,4);
   const res=DIAG?diagResults(DIAG):null,top=res&&res[0];
-  const bg=top&&top.p.foto?` style="background-image:linear-gradient(to top,rgba(12,18,14,.88),rgba(12,18,14,.25) 75%),url(${esc(top.p.foto)})"`:'';
+  const bgu=top?(top.p.foto?esc(top.p.foto):(PH[top.p.t]?phUrl(top.p.t,900):'')):'',bg=bgu?` style="background-image:linear-gradient(to top,rgba(12,18,14,.88),rgba(12,18,14,.25) 75%),url(${bgu})"`:'';
   const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas rápidas y te decimos a dónde ir, aunque no sepas nada de café.</p><button class="btn" data-act="diag">Empezar →</button></div>`
    :`<div class="rec ${bg?'ph':''}"${bg}><span class="eyebrow">Tu café de hoy${P.nombre?', '+esc(P.nombre):''}</span><h2>${esc(top.p.n)}</h2><p>${esc(reasonOf(top,DIAG))}</p>
      <div class="row"><button class="btn" data-act="ficha" data-id="${top.p.id}">Ver el lugar</button><button class="btn ghost" data-act="diag">Cambiar respuestas</button></div></div>
@@ -260,7 +344,7 @@ function renderHoy(){
     ${total>N?`<button class="btn alt more" data-act="tab" data-t="mapa">Ver los ${total} en el mapa</button>`:''}
    </div>
    <div class="hoy-c">${storiesBlock(st)}
-   ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(640,220,T.seed)}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
+   ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(640,220,T.seed,dk)}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
    <p class="note">Los puntos reales vienen de datos públicos y aún no los hemos visitado. Los ejemplos ilustrativos son inventados para mostrar cómo funcionará la app.</p></div>
   </div>`;
 }
@@ -279,7 +363,7 @@ function renderHistorias(){
 }
 function openStory(id){
   const s=DB.stories.find(x=>x.id===id);if(!s)return;const saved=P.saved.includes(s.pid);
-  openSheet(`${s.img?`<img class="simg" src="${esc(s.img)}" alt="">`:`<div class="simg-art">${ilusC(360,270,seedOf(s.id))}</div>`}
+  openSheet(`${s.img?`<img class="simg" src="${esc(s.img)}" alt="">`:`<div class="simg-art">${ilusC(360,270,seedOf(s.id),s.d)}</div>`}
    ${s.gal.length?`<div class="gal">${s.gal.map(g=>`<img src="${esc(g)}" alt="" loading="lazy">`).join('')}</div>`:''}
    <div class="tipo t-${s.kind}"><i></i>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m)}</div><h2>${esc(s.nombre)}${s.lugar&&s.lugar!==s.nombre?' · '+esc(s.lugar):''}</h2><p class="meta">${esc(s.titulo)}</p>
    ${s.borrador?'<div class="banner">Borrador de ejemplo. El texto definitivo se escribe con la familia después de la visita y con su aprobación.</div>':''}
@@ -302,7 +386,7 @@ function guideHTML(){
    <div class="sec" style="margin-top:0"><h2>¿Con qué lo preparo?</h2></div>
    <p class="lead" style="margin-top:0">Mira en la bolsa o en la ficha del lugar el proceso y la tostión. Te decimos qué método lo aprovecha mejor.</p>
    <div class="gsel"><div><span class="lb">Proceso</span>${seg('proc',['Lavado','Honey','Natural'])}</div><div><span class="lb">Tostión</span>${seg('tos',['Clara','Media','Oscura'])}</div></div>
-   <div class="mgrid">${ranked.map((x,i)=>{const m=x.m,rec=any&&i<Math.max(top,1)&&x.s>0;return `<article class="mcard ${rec?'rec2':''}">${rec?'<span class="badge">Recomendado</span>':''}<h3>${esc(m.n)}</h3><p class="res">${esc(m.res)}</p>
+   <div class="mgrid">${ranked.map((x,i)=>{const m=x.m,rec=any&&i<Math.max(top,1)&&x.s>0;return `<article class="mcard ${rec?'rec2':''}">${METHOD_PH[m.id]?phFig(METHOD_PH[m.id],600):''}${rec?'<span class="badge">Recomendado</span>':''}<h3>${esc(m.n)}</h3><p class="res">${esc(m.res)}</p>
      <dl><div><dt>Proporción</dt><dd>${esc(m.prop)}</dd></div><div><dt>Molienda</dt><dd>${esc(m.mol)}</dd></div><div><dt>Agua</dt><dd>${esc(m.temp)}</dd></div><div><dt>Tiempo</dt><dd>${esc(m.time)}</dd></div></dl>
      <p class="eq"><b>Necesitas:</b> ${esc(m.eq)}</p><p class="eq"><b>Ideal para:</b> ${esc(m.ideal)}</p></article>`}).join('')}</div>
    <p class="note" style="margin-top:12px">Son puntos de partida. Si sale amargo, muele más grueso; si sale aguado o agrio, más fino.</p></div>`;
@@ -310,13 +394,13 @@ function guideHTML(){
 function renderAprende(){
   const valid=P.lessons.filter(id=>DB.lessons.some(l=>l.id===id)),n=valid.length,tot=DB.lessons.length||1;
   $('#v-aprende').innerHTML=`<div class="wrap">
-   <div class="pagehead"><div class="kick">Aprende</div><h2>Lo básico para tomar mejor café</h2></div>
+   <div class="pagehead"><div class="kick">Aprende</div><h2>Lo básico para tomar mejor café</h2></div>${phFig('portada',1200,'over apr-hero')}
    <div class="panel" style="padding:14px;margin-top:12px"><div style="display:flex;justify-content:space-between;font-weight:500"><span id="lprog">Llevas ${n} de ${tot} lecciones</span><span style="color:var(--text-muted)" id="lpct">${Math.round(n/tot*100)}%</span></div><div class="bar"><i id="lbar" style="width:${n/tot*100}%"></i></div></div>
    <div class="catnav">${CATS.map(([k,t])=>`<button class="chip" data-act="cat" data-c="${k}">${t}</button>`).join('')}<button class="chip" data-act="cat" data-c="guia">Métodos</button></div>
    <div class="apr-grid">
    ${CATS.map(([k,t,d])=>{const ls=DB.lessons.filter(l=>l.cat===k);if(!ls.length)return '';const done=ls.filter(l=>P.lessons.includes(l.id)).length;
      return `<section class="cat" id="cat-${k}"><div class="cathead"><h3>${t}</h3><span>${done}/${ls.length}</span></div><p class="lead" style="margin:2px 0 6px">${d}</p>
-     ${ls.map(l=>{const on=P.lessons.includes(l.id);return `<details class="les" id="les-${l.id}"><summary><span class="tick ${on?'on':''}" id="tk-${l.id}">${on?'✓':''}</span>${esc(l.t)}</summary><div class="in">${l.img?`<img src="${esc(l.img)}" alt="" loading="lazy">`:''}${l.tx.map(t=>`<p>${esc(t)}</p>`).join('')}${l.ul.length?`<ul>${l.ul.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<button class="btn alt" data-act="leida" data-id="${l.id}">${on?'Marcar como no leída':'Marcar como leída'}</button></div></details>`}).join('')}</section>`}).join('')}
+     ${ls.map(l=>{const on=P.lessons.includes(l.id);return `<details class="les" id="les-${l.id}"><summary><span class="tick ${on?'on':''}" id="tk-${l.id}">${on?'✓':''}</span>${esc(l.t)}</summary><div class="in">${l.img?`<img src="${esc(l.img)}" alt="" loading="lazy">`:(LESSON_PH[l.id]?phFig(LESSON_PH[l.id],700):'')}${l.tx.map(t=>`<p>${esc(t)}</p>`).join('')}${l.ul.length?`<ul>${l.ul.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<button class="btn alt" data-act="leida" data-id="${l.id}">${on?'Marcar como no leída':'Marcar como leída'}</button></div></details>`}).join('')}</section>`}).join('')}
    </div>
    <section id="cat-guia" style="margin-top:28px">${DB.methods.length?guideHTML():''}</section></div>`;
 }
@@ -354,6 +438,7 @@ function renderPerfil(){
    <div class="panel">
     <div class="sw2"><span>Avisarme de lugares nuevos<br><small>Cuando se sume una finca, un café o una asociación cerca</small></span><button role="switch" aria-checked="${P.notif.nuevas}" aria-label="Avisarme de lugares nuevos" data-act="notif" data-k="nuevas"></button></div>
     <div class="sw2"><span>Resumen semanal<br><small>Un correo con tus catas y una sugerencia</small></span><button role="switch" aria-checked="${P.notif.semana}" aria-label="Resumen semanal" data-act="notif" data-k="semana"></button></div>
+   <div class="rowline"><span>Créditos de fotos<br><small style="color:var(--text-muted)">Autores en Unsplash</small></span><button class="mini" data-act="creditos">Ver</button></div>
     <div class="rowline"><span>Exportar mi bitácora</span><button class="mini" data-act="exportar">Ver y copiar</button></div>
     <div class="rowline"><span>Borrar mis datos</span><button class="mini danger" data-act="borrar">Borrar</button></div></div>
    <div class="sec"><h2>Ajustes del prototipo</h2></div>
@@ -421,7 +506,7 @@ function openFicha(id){
   const go=p.la!=null?`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.n+', '+p.m+', Colombia')}`;
   const facts=p.ej||p.estado==='visitado'?`<div class="fact"><small>Altitud</small><b>${esc(p.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(p.var||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${p.dir!=null?p.dir+'%':'Por confirmar'}</b></div><div class="fact"><small>En la taza</small><b>${esc(p.notes||'Por confirmar')}</b></div>`
     :`<div class="fact"><small>Municipio</small><b>${esc(p.m)}</b></div><div class="fact"><small>Estado</small><b>Por visitar</b></div>`;
-  openSheet(`${p.foto?`<img class="simg" src="${esc(p.foto)}" alt="">`:''}
+  openSheet(`${p.foto?`<img class="simg" src="${esc(p.foto)}" alt="">`:(PH[p.t]?`${phFig(p.t,800,'simg-ph')}<p class="ref-note">Foto de referencia: todavía no tenemos fotos de este lugar.</p>`:'')}
    <div class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(p.m)}${k!=null?' · a '+fmtKm(k):''}</div><h2>${esc(p.n)}</h2>${estado(p)}
    <p class="meta" style="margin-top:10px">${esc(p.det)}</p>
    ${p.ofrece.length?`<div class="pill-o">${p.ofrece.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}
@@ -535,6 +620,7 @@ function act(a,el){
    case 'borrar':sheetBorrar();break;
    case 'confirmarBorrar':P=EMPTY();saveP();DIAG=null;store.set('fruto.diag',null);state.loc=null;store.set('fruto.loc',null);applyTheme();renderLocBtn();closeSheet();show('hoy');break;
    case 'fuentes':sheetFuentes();break;
+   case 'creditos':sheetCreditos();break;
    case 'setFont':SET.font=el.dataset.v;store.set('fruto.ajustes',SET);applyFont();sheetFuentes();refresh();break;
    case 'preguntas':sheetPreguntas();break;
    case 'setAsk':SET.ask=el.dataset.v;store.set('fruto.ajustes',SET);sheetPreguntas();refresh();break;
@@ -559,3 +645,9 @@ async function boot(){
   show(location.hash.slice(1)||'hoy');autoLocate();
 }
 boot();
+
+function sheetCreditos(){
+  openSheet(`<h2>Créditos de fotos</h2><p class="meta">Las fotos de referencia, lecciones y métodos vienen de Unsplash. Las de lugares visitados son propias.</p>
+   <div class="credlist">${Object.keys(PH).map(k=>`<div><img src="${phUrl(k,120)}" alt=""><span><b>${esc(PH[k].t)}</b><br>${phCredit(k)}</span></div>`).join('')}</div>
+   <button class="btn alt" data-act="cerrar">Listo</button>`);
+}

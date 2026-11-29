@@ -2,16 +2,14 @@
 /* Concepto: app de bolsillo (430px máx.). Cada departamento redefine los tokens: paleta, cielo de la ilustración, textos y mapa.
    Foto = lugar real o visitado. Ilustración = departamento o ejemplo todavía sin visitar. */
 :root{
-  --bg:#F3EEE3; --surface:#FBF8F1; --surface-alt:#E7E0D0; --text:#1F2A22; --text-muted:#5F6B5F;
-  --primary:#2F4A3A; --on-primary:#F6F1E6; --accent:#C28A3A; --line:#D8CFBA; --hero:#22362B; --on-hero:#F6F1E6;
-  --map-land:#E6E8D5; --map-green:#9DB57F; --map-water:#8FB7C0; --map-road:#B9AE92; --map-fill:#E1E4CC; --map-pilot:#CFDAB9;
-  --sky:#7E9FC0; --cherry:#A82E25; --danger:#A33A2A;
+  --bg:#F2EDE2; --surface:#FBF8F1; --surface-alt:#E2D8C9; --text:#1E2A22; --text-muted:#5C6A5E; --primary:#2E4A38; --on-primary:#F6F1E6; --accent:#B9812F; --line:#D6D4C9; --hero:#22362B; --on-hero:#F6F1E6; --map-land:#DDDFCE; --map-green:#83A17A; --map-water:#7FA6B3; --map-road:#C7B6A0; --map-fill:#E6E5D7; --map-pilot:#CBD2BD; --sky:#9DB3BF; --sky2:#E4E6DC; --cloud:#F7F4EC; --leaf:#6F9468; --earth:#8C6B45; --cherry:#A82E25; --sea:#7FA6B3; --danger:#A33A2A;
   --display:'Fraunces',Georgia,'Times New Roman',serif; --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:light;
 }
-[data-d="huila"]{--bg:#F6EBDD;--surface:#FDF6EC;--surface-alt:#EBD7BF;--text:#3A1F16;--text-muted:#7A5A4A;--primary:#8E3B21;--on-primary:#FBEFE2;--accent:#D9A441;--line:#DEC6A9;--hero:#4A2217;--on-hero:#FBEFE2;--map-land:#EBDCC3;--map-green:#C9A45F;--map-water:#8FB3B5;--map-road:#C9A97F;--map-fill:#EFE2CC;--map-pilot:#E3C9A3;--sky:#E2A877}
-[data-d="narino"]{--bg:#EEF0F2;--surface:#F9FAFB;--surface-alt:#DCE1E8;--text:#14202E;--text-muted:#55657A;--primary:#24466E;--on-primary:#F1F5FA;--accent:#D5762F;--line:#C9D2DD;--hero:#1A2F4A;--on-hero:#F1F5FA;--map-land:#DDE5E6;--map-green:#7FA3A0;--map-water:#86AACB;--map-road:#AEB9C6;--map-fill:#E5EAEC;--map-pilot:#C5D6DF;--sky:#5E7FB0}
-[data-d="eje"]{--bg:#F2EFE4;--surface:#FBFAF2;--surface-alt:#E2E6CF;--text:#17261B;--text-muted:#566650;--primary:#1F6B45;--on-primary:#F4F8EE;--accent:#B3262E;--line:#D3D8BD;--hero:#14402B;--on-hero:#F4F8EE;--map-land:#E1E7CC;--map-green:#8DBF6A;--map-water:#86BDB9;--map-road:#B4B98F;--map-fill:#E7ECD5;--map-pilot:#C9DDB0;--sky:#86BDB9}
+[data-d="huila"]{--bg:#F6ECDF;--surface:#FDF7EE;--surface-alt:#EBD4C3;--text:#3A1F14;--text-muted:#76574A;--primary:#6E3524;--on-primary:#FBEFE2;--accent:#D29A35;--line:#DED1C5;--hero:#43200F;--on-hero:#FBEFE2;--map-land:#E5DFCA;--map-green:#9AA66F;--map-water:#8FB3B5;--map-road:#DAAC95;--map-fill:#ECE5D3;--map-pilot:#D6D3B7;--sky:#E8A86E;--sky2:#F6DDBB;--cloud:#FBF1E3;--leaf:#8A9A5B;--earth:#B4532F;--cherry:#9E2A1E;--sea:#8FB3B5}
+[data-d="narino"]{--bg:#EDF0F1;--surface:#F9FAFB;--surface-alt:#E2E0D9;--text:#152030;--text-muted:#53627A;--primary:#2A3D57;--on-primary:#F1F5FA;--accent:#D8782F;--line:#D1D5D8;--hero:#18263A;--on-hero:#F1F5FA;--map-land:#D9E2E0;--map-green:#81A794;--map-water:#86AACB;--map-road:#D0C7B2;--map-fill:#E2E8E7;--map-pilot:#C7D6D0;--sky:#7F9BC2;--sky2:#DCE4EE;--cloud:#F4F6F8;--leaf:#6E9A84;--earth:#A98E5C;--cherry:#A82E25;--sea:#86AACB}
+[data-d="eje"]{--bg:#F1EEE2;--surface:#FBFAF2;--surface-alt:#EEE4C7;--text:#16241A;--text-muted:#55634F;--primary:#1D4A3A;--on-primary:#F4F8EE;--accent:#C9302C;--line:#D5D4C8;--hero:#12301F;--on-hero:#F4F8EE;--map-land:#DFE4CC;--map-green:#90B86E;--map-water:#86BDB9;--map-road:#EAD59B;--map-fill:#E7E8D6;--map-pilot:#CFDBB9;--sky:#8CC2BC;--sky2:#E3EFE6;--cloud:#F8F8F0;--leaf:#7FAE5A;--earth:#E0B23A;--cherry:#A82E25;--sea:#86BDB9}
+[data-d="sierra"]{--bg:#F6EFE3;--surface:#FFFBF4;--surface-alt:#EFDFCD;--text:#13262B;--text-muted:#4F6468;--primary:#14535C;--on-primary:#F2FAF8;--accent:#E3A12F;--line:#D8D5CB;--hero:#0E3236;--on-hero:#F2FAF8;--map-land:#DBE1D0;--map-green:#67A77D;--map-water:#1E8CA0;--map-road:#E3C6AA;--map-fill:#E7E7D8;--map-pilot:#C4D6BF;--sky:#7CC6C9;--sky2:#F4E6CC;--cloud:#FFF8EC;--leaf:#4E9A6B;--earth:#C98D5B;--cherry:#B03424;--sea:#1E8CA0}
 
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -39,7 +37,7 @@ h1{font:600 36px/1.05 var(--display);letter-spacing:-.015em;margin-top:2px;text-
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
 
 /* Ilustración propia */
-svg.ilus{width:100%;height:100%;display:block}
+svg.ilus,svg.ilus2{width:100%;height:100%;display:block}
 .i-sky{fill:var(--sky)} .i-cloud{fill:var(--on-primary)} .i-dot{fill:var(--sky);opacity:.7}
 .i-far{fill:var(--hero);opacity:.55} .i-near{fill:var(--primary);opacity:.9}
 .i-l1{fill:var(--primary)} .i-l2{fill:var(--hero)} .i-l3{fill:var(--map-green)} .i-stem{fill:var(--hero)}
@@ -301,7 +299,7 @@ nav button[aria-current="page"] .pill{background:var(--surface-alt)}
 .zoom{z-index:500}
 
 /* ===================== v6 ===================== */
-:root{--display:'Literata',Georgia,serif;--c-cafe:#C4572B;--c-finca:#2F7A4A;--c-asoc:#3F5FA8;--c-me:#1E6FE6;--navh:66px}
+:root{--display:'Literata',Georgia,serif;--c-cafe:#B5502A;--c-finca:#2F7A4A;--c-asoc:#6A4C9C;--c-me:#1E6FE6;--navh:66px}
 html,body{height:100%;overflow:hidden}
 .app{height:100vh;height:100dvh;max-width:none;margin:0;border:0!important}
 /* Encabezado fijo */
@@ -491,3 +489,16 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:950;padding:8px 8px calc(10px
   .toast{bottom:28px}
 }
 @media (prefers-reduced-motion:reduce){.me-dot span{animation:none}}
+
+/* v7: fotos de Unsplash con crédito */
+.ph{position:relative;margin:0}.ph img{display:block;width:100%;height:100%;object-fit:cover}
+.ph figcaption,.credit{font-size:11px;line-height:1.3;color:var(--text-muted);margin-top:4px}
+.ph figcaption a,.credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ph.over figcaption{position:absolute;left:8px;bottom:6px;margin:0;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);padding-right:8px}
+.ref-note{font-size:12px;color:var(--text-muted);margin:6px 0 0}
+.simg-ph{margin:-4px -4px 10px}.simg-ph img{height:200px;border-radius:14px}
+.les .in .ph img{height:170px;border-radius:10px}.les .in .ph{margin-bottom:10px}
+.mcard .ph{margin:-14px -14px 10px}.mcard .ph img{height:130px;border-radius:17px 17px 0 0}.mcard .ph figcaption{padding:0 14px}
+.apr-hero{height:170px;border-radius:16px;overflow:hidden;margin-top:12px}
+.apr-hero img{height:170px}
+.credlist{display:grid;gap:10px;margin:12px 0}.credlist div{display:flex;gap:10px;align-items:center;font-size:13px}.credlist img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none}

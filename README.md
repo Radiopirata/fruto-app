@@ -42,3 +42,14 @@ En Perfil, al final, puedes cambiar la tipografía de los títulos y la pregunta
 - Cuentas de usuario con correo, para que perfil y catas queden en Supabase.
 - Subir fotos nuevas desde Supabase Storage.
 - Reemplazar los ejemplos ilustrativos por lugares visitados.
+
+## Fotos
+
+- Las fotos de lugares visitados son propias y van en la carpeta `img/` (columna `foto` en Supabase).
+- Los lugares sin foto propia muestran una foto de referencia de Unsplash según su tipo (café, finca o asociación), con el aviso "Foto de referencia".
+- Las fotos de lecciones y métodos también vienen de Unsplash. La lista está en `app.js`, en la constante `PH`, con el nombre del autor. Cada foto muestra su crédito, y en Perfil hay un botón "Créditos de fotos".
+- Si cambias una foto de Unsplash, conserva el crédito del autor.
+
+## Regiones
+
+Cundinamarca, Huila, Nariño, Eje Cafetero y Sierra Nevada (Magdalena, Cesar y La Guajira). Cada región cambia los colores y la ilustración de la app.
