@@ -692,3 +692,33 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-bottom:-2px}
 .pf-photo figcaption{font-size:11px}
 .beans button.on svg path{stroke:var(--hero)}
 .pf-photo figcaption{left:auto;right:12px;text-align:right}
+/* v11 */
+.legend{justify-content:space-between}
+@media (min-width:960px){.legend{justify-content:flex-start;gap:8px 32px}}
+.intent{grid-template-rows:66px 2.5em auto;align-items:start}
+.intent b{align-self:start;line-height:1.2}
+@media (min-width:960px){.intent{grid-template-rows:72px 2.5em auto}}
+.deplist{border-top:1px solid var(--line);margin-top:6px}
+details.depacc{border-bottom:1px solid var(--line)}
+details.depacc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 2px}
+details.depacc>summary::-webkit-details-marker{display:none}
+details.depacc>summary span:first-child{flex:1;font:600 17px/1.2 var(--display)}
+details.depacc>summary small{font-size:12.5px;color:var(--text-muted)}
+.munis{display:grid;padding:0 0 10px 14px}
+.munis button{text-align:left;padding:10px 4px;font-size:15.5px;border-radius:8px;background:none;color:var(--text)}
+.munis button:hover{background:color-mix(in srgb,var(--primary) 6%,#fff);color:var(--primary)}
+.munis button[aria-current="true"]{color:var(--primary);font-weight:600}
+.munis button[aria-current="true"]::after{content:" · aquí estás";font-weight:400;font-size:13px;color:var(--text-muted)}
+.gusto-res{padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--primary) 6%,#fff)}
+.gusto-res .lb{margin-bottom:8px}
+.gdl{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:12px 0 0}
+.gdl dt{font-size:12px;color:var(--text-muted)}.gdl dd{font-size:14.5px;font-weight:500;margin:0}
+.gsave{display:grid;gap:8px;margin-top:14px}
+.gsave span{font-size:13px;color:var(--accent);font-weight:600}
+.gsave .btn[disabled]{opacity:.45;cursor:default}
+.gsave.on{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);background:var(--bg);padding:10px 0;z-index:3}
+@media (min-width:960px){.gsave.on{bottom:12px}}
+@supports (grid-template-rows:subgrid){
+  .intents{grid-template-rows:auto auto auto;row-gap:0}
+  .intent{grid-row:span 3;grid-template-rows:subgrid!important;row-gap:7px}
+}
