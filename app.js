@@ -30,6 +30,7 @@ const PH={
  chemex:{id:'WbdkFHDFbTg',img:'photo-1587955245893-389f2215c6eb',a:'Kevin Canlas',u:'kvncnls',t:'Chemex'},
  moka:{id:'mn2tsPe6Oe8',img:'photo-1581701663554-291c6c9e56d2',a:'Brent Ninaber',u:'brentninaber',t:'Moka italiana'},
  prensa:{id:'flrcFG0rvZU',img:'photo-1639906512494-dd4a536abc4e',a:'Sorin Gheorghita',u:'sxtcxtc',t:'Prensa francesa'},
+ perfil:{id:'gqe0DtBVWOQ',img:'photo-1643886024300-122a18c9b297',a:'Falaq Lazuardi',u:'falaqkun',t:'Persona con sombrero tomando café'},
  espresso:{id:'So7cyDtlmls',img:'photo-1609050471053-8636409f9f5b',a:'Nathan Dumlao',u:'nate_dumlao',t:'Espresso'}
 };
 const LESSON_PH={especialidad:'taza',etiqueta:'costales','asociaciones-l':'asociacion',describir:'cata',molienda:'molino',cosecha:'cosecha',defectos:'fermento',tostiones:'leche'};
@@ -56,8 +57,8 @@ const ASKS={
   probar:m=>`¿Qué café quieres probar en <em>${m}</em>?`
 };
 const ASK_LABEL={provoca:'¿Qué café te provoca hoy en…?',tomamos:'¿Dónde tomamos café hoy en…?',mano:'El café de…, a la mano',probar:'¿Qué café quieres probar en…?'};
-const SET=Object.assign({font:'literata',ask:'provoca'},store.get('fruto.ajustes')||{});SET.font='literata';
-const VERSION='0.4';const VERSION_FECHA='29 de noviembre de 2026';
+const SET=Object.assign({font:'literata',ask:'provoca'},store.get('fruto.ajustes')||{});SET.font='literata';SET.ask='provoca';
+const VERSION='0.5';const VERSION_FECHA='29 de noviembre de 2026';
 function applyFont(){const f=FONTS[SET.font]||FONTS.literata;$('#fontDisplay').href=f[1];document.documentElement.style.setProperty('--display',f[2])}
 
 /* ---------- Datos ---------- */
@@ -96,6 +97,7 @@ const deptShort=d=>d==='Bogotá, D.C.'?'Bogotá':d==='Quindio'?'Quindío':d;
 
 const state={loc:store.get('fruto.loc'),f:'todos',tab:'hoy',locBusy:false,locErr:'',aprCat:null,guide:{proc:null,tos:null}};
 const themeKey=()=>state.loc?(THEME_BY_DEPT[state.loc.d]||'cundinamarca'):'cundinamarca';
+const sceneKey=()=>state.loc&&state.loc.d==='Bogotá, D.C.'?'bogota':themeKey();
 function applyTheme(){const k=themeKey();if(k==='cundinamarca')delete $('#app').dataset.d;else $('#app').dataset.d=k}
 function setLoc(l,quiet){state.loc=l;store.set('fruto.loc',l);applyTheme();state.f='todos';if(!quiet)closeSheet();renderLocBtn();refresh()}
 function useGPS(then){
@@ -111,14 +113,28 @@ async function autoLocate(){
   if(state.loc&&state.loc.src==='manual')return;
   try{const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted')useGPS()}catch(e){}
 }
-const QUICK=[['Tena','Cundinamarca'],['Zipacón','Cundinamarca'],['Bogotá, D.C.','Bogotá, D.C.'],['Pitalito','Huila'],['Buesaco','Nariño'],['Salento','Quindio'],['Santa Marta','Magdalena']];
+const QUICK=[['Tena','Cundinamarca'],['Zipacón','Cundinamarca'],['Bogotá, D.C.','Bogotá, D.C.'],['Pitalito','Huila'],['Buesaco','Nariño'],['Salento','Quindio'],['Manizales','Caldas'],['Santa Marta','Magdalena']];
+/* Relieve de papel recortado para elegir lugar (curvas de nivel en capas) */
+const PALS={cundinamarca:['#7FA6B3','#2E4A38','#6F9468','#B9812F','#E4E6DC'],huila:['#8FB3B5','#6E3524','#8A9A5B','#D29A35','#F6DDBB'],narino:['#86AACB','#2A3D57','#6E9A84','#D8782F','#DCE4EE'],eje:['#86BDB9','#1D4A3A','#7FAE5A','#E0B23A','#E3EFE6'],sierra:['#1E8CA0','#14535C','#4E9A6B','#E3A12F','#F4E6CC']};
+function mixHex(a,b,t){const A=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),B=[1,3,5].map(i=>parseInt(b.substr(i,2),16));return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+let RAN=0;
+function reliefArt(seed,reg){
+  const [sea,dark,leaf,acc,light]=PALS[reg]||PALS.cundinamarca,r=rng2(seed*13+5),id='ra'+(RAN++);
+  const cols=[mixHex(dark,leaf,.45),leaf,mixHex(leaf,acc,.45),acc,mixHex(acc,light,.55),light];
+  const cx=80+(r()-.5)*24,cy=50+(r()-.5)*10,ph=[r()*6,r()*6,r()*6];
+  let g='';
+  cols.forEach((c,k)=>{const R0=58*(1-k*.15),n=48;let d='';
+    for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,rr=R0*(1+.16*Math.sin(3*a+ph[0]+k*.3)+.09*Math.sin(5*a+ph[1])+.05*Math.sin(9*a+ph[2]+k));
+      const x=cx+Math.cos(a)*rr*1.35,y=cy+Math.sin(a)*rr*.62;d+=(i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}
+    g+=`<path d="${d}Z" fill="${c}" filter="url(#${id})"/>`});
+  return `<svg viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${id}" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="1.2" dy="2.2" stdDeviation="1.6" flood-color="#0b1a12" flood-opacity=".38"/></filter></defs><rect width="160" height="96" fill="${sea}"/>${g}</svg>`;
+}
 async function openLocSheet(){
   openSheet(`<h2>¿Dónde estás?</h2><p class="meta">Usamos tu municipio para mostrarte cafés, fincas y asociaciones cercanas. Tu ubicación no se guarda en ningún servidor.</p>
    ${state.locErr?`<p class="warnline">${esc(state.locErr)}</p>`:''}
    <button class="btn" data-act="gps">Usar mi ubicación actual</button>
    <div class="field"><label for="msearch">O busca un municipio</label><input class="search" id="msearch" type="search" placeholder="Ej.: Tena, Pitalito, Salento" autocomplete="off"></div>
-   <p class="lb" style="margin-top:14px">Lugares del piloto</p>
-   <div class="quick">${QUICK.map(([m,d])=>`<button class="qpick" data-act="pickMuni" data-m="${esc(m)}" data-d="${esc(d)}"><b>${esc(deptShort(m))}</b><small>${m===d?'Distrito Capital':esc(deptShort(d))}</small></button>`).join('')}</div>
+   <div class="quick">${QUICK.map(([m,d],i)=>`<button class="qpick" data-act="pickMuni" data-m="${esc(m)}" data-d="${esc(d)}"><span class="qart">${reliefArt(i*7+3,THEME_BY_DEPT[d]||'cundinamarca')}</span><b>${esc(deptShort(m))}</b><small>${m===d?'Distrito Capital':esc(deptShort(d))}</small></button>`).join('')}</div>
    <div class="mres" id="mres"></div>`);
   await loadMunis();
   const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -134,7 +150,7 @@ const NOTAS=NOTA_GRUPOS.flatMap(g=>g[1]);
 const METODOS=['V60','Chemex','AeroPress','Prensa francesa','Moka','Espresso','Cold brew'];
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fmt=f=>{const [,m,d]=f.split('-');return +d+' '+MESES[+m-1]};
-const EMPTY=()=>({nombre:'',ciudad:'',metodo:'V60',tostion:'Media',acidez:3,cuerpo:3,notas:[],explora:[],notif:{nuevas:true,semana:false},saved:[],lessons:[],sugs:[],entries:[]});
+const EMPTY=()=>({nombre:'',ciudad:'',correo:'',metodo:'V60',tostion:'Media',acidez:3,cuerpo:3,notas:[],explora:[],notif:{nuevas:true,semana:false},saved:[],lessons:[],sugs:[],entries:[]});
 const DEMO=()=>({nombre:'David',ciudad:'Bogotá',metodo:'V60',tostion:'Media',acidez:3,cuerpo:4,notas:['Panela','Chocolate','Cítricos'],explora:['Cundinamarca','Huila'],notif:{nuevas:true,semana:false},saved:['ej-tena'],lessons:['especialidad'],sugs:[],demo:true,
  entries:[{id:'e1',f:'2026-11-22',pid:'la-ceiba',cafe:'Lavado, Castillo',notas:['Panela','Cítricos'],r:5,nota:'Dulzor limpio y final largo. El mirador vale la visita.'},
   {id:'e2',f:'2026-11-15',pid:'catalamonte',cafe:'Caturra de la casa',notas:['Panela','Nuez'],r:4,nota:'Cuerpo medio y mucha dulzura. Compré una bolsa directa.'},
@@ -157,15 +173,17 @@ function ilus2(w,h,region,seed){
   <filter id="${id}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  0 0 0 .55 0"/></filter>
   <pattern id="${id}h" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hero)" stroke-width="1.2" opacity=".45"/></pattern>
   <pattern id="${id}d" width="4.5" height="4.5" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r=".9" style="fill:var(--sky)" opacity=".75"/></pattern>
+  <filter id="${id}p" x="-5%" y="-25%" width="110%" height="150%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${(seed||7)%89}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d"/><feDropShadow in="d" dx="0" dy="-2.5" stdDeviation="3.2" flood-color="#0b1a12" flood-opacity=".32"/></filter>
+  <linearGradient id="${id}fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cloud)" stop-opacity="0"/><stop offset=".55" style="stop-color:var(--cloud)" stop-opacity=".9"/><stop offset="1" style="stop-color:var(--cloud)" stop-opacity="0"/></linearGradient>
   <clipPath id="${id}c"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#${id}c)">
   <rect width="${w}" height="${h}" fill="url(#${id}s)"/>`;
   // Sol con anillos de grabado
   const sx=w*R(.68,.84),sy=h*R(.16,.26),sr=Math.min(w,h)*.075;
   s+=`<g style="stroke:var(--accent)" fill="none" opacity=".55">${[1.5,1.95,2.4].map(k=>`<circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr*k)}" stroke-width="1.2"/>`).join('')}</g><circle cx="${f(sx)}" cy="${f(sy)}" r="${f(sr)}" style="fill:var(--accent)"/>`;
   // Nubes: cúmulos con sombra punteada
-  const nc=Math.max(2,Math.round(w/170));
+  const nc=Math.max(2,Math.round(w/(w/h>2.4?280:170)));
   for(let c=0;c<nc;c++){
-    const cw=R(.22,.32)*w,ch=R(.1,.16)*h,cx=(c+R(.15,.85))/nc*w,cy=R(.2,.34)*h;let b='',sh='';const n=10+Math.floor(r()*6);
+    const cw=R(.22,.32)*w*(w/h>2.4?.62:1),ch=R(.1,.16)*h*(w/h>2.4?.8:1),cx=(c+R(.15,.85))/nc*w,cy=R(.2,.34)*h;let b='',sh='';const n=10+Math.floor(r()*6);
     for(let i=0;i<n;i++){const t=i/(n-1),x=cx-cw/2+t*cw,top=Math.sin(t*Math.PI)*ch,rad=R(.32,.5)*ch+top*.32,y=cy-top*.5+R(-3,3);
       b+=`<circle cx="${f(x)}" cy="${f(y)}" r="${f(rad)}"/>`;sh+=`<circle cx="${f(x+rad*.12)}" cy="${f(y+rad*.5)}" r="${f(rad*.72)}"/>`}
     s+=`<g filter="url(#${id}r)"><g style="fill:var(--cloud)">${b}<rect x="${f(cx-cw/2)}" y="${f(cy)}" width="${f(cw)}" height="${f(ch*.45)}" rx="${f(ch*.22)}"/></g><g fill="url(#${id}d)">${sh}</g></g>`;
@@ -175,52 +193,93 @@ function ilus2(w,h,region,seed){
     d+=`L${w},${h}Z`;return `<path d="${d}" style="fill:var(${cls})" opacity="${op}"/>${hatch?`<path d="${d}" fill="url(#${id}h)" opacity=".5"/>`:''}`};
   const L=[];
   // Rasgo regional
+  const P=c=>`<g filter="url(#${id}p)">${c}</g>`;
+  const fog=(y,hh,op)=>`<rect x="0" y="${f(y-hh*1.2)}" width="${w}" height="${f(hh*3)}" fill="url(#${id}fg)" opacity="${op}"/>`;
+  const hillPath=(base,amp,n,ph)=>{let d=`M0,${h}L0,${f(base+Math.sin(ph)*amp)}`;for(let i=1;i<=n;i++){const x=i/n*w,y=base+Math.sin(i*1.3+ph)*amp;d+=`Q${f(x-w/n/2)},${f(y-amp*R(.6,1.2))} ${f(x)},${f(y)}`}return d+`L${w},${h}Z`};
+  const sc=h/300;
   if(region==='sierra'){
-    // picos nevados que bajan al mar
-    let pk='';const px=w*R(.25,.4),py=h*.3;
-    pk+=`<path d="M${f(px-w*.32)},${f(h*.62)}L${f(px-w*.08)},${f(py+h*.08)}L${f(px)},${f(py)}L${f(px+w*.07)},${f(py+h*.06)}L${f(px+w*.35)},${f(h*.62)}Z" style="fill:var(--hero)" opacity=".55"/>`;
-    pk+=`<path d="M${f(px-w*.035)},${f(py+h*.05)}L${f(px)},${f(py)}L${f(px+w*.03)},${f(py+h*.04)}L${f(px+w*.01)},${f(py+h*.06)}L${f(px-w*.01)},${f(py+h*.045)}Z" style="fill:var(--cloud)"/>`;
-    L.push(`<g filter="url(#${id}r)">${pk}</g>`);
-    L.push(`<g filter="url(#${id}r)">${ridge(h*.66,h*.12,8,'--primary',.85,true)}</g>`);
-    // mar
-    let sea=`<rect x="0" y="${f(h*.74)}" width="${w}" height="${f(h*.26)}" style="fill:var(--sea)"/>`;
-    for(let i=0;i<Math.round(w/14);i++){const x=R(0,w),y=R(h*.76,h*.9),l=R(8,22);sea+=`<line x1="${f(x)}" y1="${f(y)}" x2="${f(x+l)}" y2="${f(y)}" style="stroke:var(--cloud)" stroke-width="1.4" opacity=".7" stroke-linecap="round"/>`}
-    L.push(sea);
-    // palma en primer plano
-    const tx=w*R(.78,.9),ty=h*.5;let pm=`<path d="M${f(tx-3)},${h}Q${f(tx-10)},${f(h*.75)} ${f(tx)},${f(ty)}L${f(tx+4)},${f(ty)}Q${f(tx-4)},${f(h*.75)} ${f(tx+5)},${h}Z" style="fill:var(--hero)"/>`;
-    for(let k=0;k<7;k++){const a=-Math.PI/2+(k-3)*.5,len=h*R(.16,.22),ex=tx+Math.cos(a)*len,ey=ty+Math.sin(a)*len*.6+len*.35;pm+=`<path d="M${f(tx)},${f(ty)}Q${f((tx+ex)/2)},${f(ty-len*.25)} ${f(ex)},${f(ey)}" style="stroke:var(--primary)" stroke-width="5" fill="none" stroke-linecap="round"/>`}
-    L.push(`<g filter="url(#${id}r)">${pm}</g>`);
-  }else if(region==='narino'){
+    // dos picos nevados (Colón y Bolívar) que bajan al mar en capas
+    const px=w*R(.3,.42),py=h*.16;
+    let pk=`<path d="M${f(px-w*.42)},${f(h*.62)}L${f(px-w*.1)},${f(py+h*.12)}L${f(px)},${f(py)}L${f(px+w*.06)},${f(py+h*.07)}L${f(px+w*.12)},${f(py+h*.03)}L${f(px+w*.2)},${f(py+h*.12)}L${f(px+w*.5)},${f(h*.62)}Z" style="fill:var(--sky2)"/><path d="M${f(px-w*.42)},${f(h*.62)}L${f(px-w*.1)},${f(py+h*.12)}L${f(px)},${f(py)}L${f(px+w*.06)},${f(py+h*.07)}L${f(px+w*.12)},${f(py+h*.03)}L${f(px+w*.2)},${f(py+h*.12)}L${f(px+w*.5)},${f(h*.62)}Z" style="fill:var(--hero)" opacity=".55"/><path d="M${f(px)},${f(py)}L${f(px+w*.06)},${f(py+h*.07)}L${f(px+w*.12)},${f(py+h*.03)}L${f(px+w*.2)},${f(py+h*.12)}L${f(px+w*.5)},${f(h*.62)}L${f(px+w*.05)},${f(h*.62)}Z" style="fill:var(--hero)" opacity=".35"/><path d="M${f(px)},${f(py)}L${f(px+w*.2)},${f(py+h*.12)}L${f(px+w*.5)},${f(h*.62)}L${f(px+w*.05)},${f(h*.62)}Z" fill="url(#${id}h)" opacity=".35"/>`;
+    pk+=`<path d="M${f(px-w*.045)},${f(py+h*.055)}L${f(px)},${f(py)}L${f(px+w*.06)},${f(py+h*.07)}L${f(px+w*.12)},${f(py+h*.03)}L${f(px+w*.16)},${f(py+h*.08)}L${f(px+w*.12)},${f(py+h*.075)}L${f(px+w*.08)},${f(py+h*.1)}L${f(px+w*.04)},${f(py+h*.08)}L${f(px+w*.01)},${f(py+h*.1)}Z" style="fill:var(--cloud)"/>`;
+    L.push(P(pk));
+    L.push(fog(h*.5,h*.05,.45));
+    L.push(P(`<path d="${hillPath(h*.58,h*.04,6,1)}" style="fill:var(--hero)" opacity=".75"/>`));
+    L.push(P(`<path d="${hillPath(h*.66,h*.035,7,2.2)}" style="fill:var(--primary)"/><path d="${hillPath(h*.66,h*.035,7,2.2)}" fill="url(#${id}h)" opacity=".35"/>`));
+    L.push(P(`<path d="${hillPath(h*.73,h*.03,8,3.1)}" style="fill:var(--leaf)"/>`));
+    let sea=`<rect x="0" y="${f(h*.8)}" width="${w}" height="${f(h*.2)}" style="fill:var(--sea)"/>`;
+    for(let i=0;i<Math.round(w/12);i++){const x=R(0,w),y=R(h*.82,h*.97),l=R(8,24);sea+=`<line x1="${f(x)}" y1="${f(y)}" x2="${f(x+l)}" y2="${f(y)}" style="stroke:var(--cloud)" stroke-width="1.4" opacity=".75" stroke-linecap="round"/>`}
+    L.push(P(sea));
+    const tx=w*R(.8,.9),ty=h*.46;let pm=`<path d="M${f(tx-3)},${h}Q${f(tx-12)},${f(h*.75)} ${f(tx)},${f(ty)}L${f(tx+4)},${f(ty)}Q${f(tx-5)},${f(h*.75)} ${f(tx+5)},${h}Z" style="fill:var(--hero)"/>`;
+    for(let q=0;q<8;q++){const a=-Math.PI/2+(q-3.5)*.48,len=h*R(.17,.24),ex=tx+Math.cos(a)*len,ey=ty+Math.sin(a)*len*.55+len*.4,mx=(tx+ex)/2,my=ty-len*.18,nx=-(ey-ty)/len,ny=(ex-tx)/len;
+      pm+=`<path d="M${f(tx)},${f(ty)}Q${f(mx+nx*7)},${f(my+ny*7)} ${f(ex)},${f(ey)}Q${f(mx)},${f(my+6)} ${f(tx)},${f(ty)}Z" style="fill:var(${q%2?'--primary':'--leaf'})"/>`}
+    L.push(P(pm));
+  }else if(region==='bogota'){
+    // cerros orientales con Monserrate y Guadalupe; la ciudad de ladrillo al pie
+    L.push(P(`<path d="${hillPath(h*.42,h*.05,5,.4)}" style="fill:var(--hero)" opacity=".35"/>`));
+    const mx=w*.58,my=h*.3,gx=w*.83,gy=h*.35;
+    const cer=`M0,${h}L0,${f(h*.6)}Q${f(w*.2)},${f(h*.55)} ${f(w*.38)},${f(h*.45)}Q${f(w*.5)},${f(h*.36)} ${f(mx)},${f(my)}Q${f(w*.66)},${f(h*.4)} ${f(w*.72)},${f(h*.42)}Q${f(w*.78)},${f(h*.38)} ${f(gx)},${f(gy)}Q${f(w*.92)},${f(h*.42)} ${w},${f(h*.46)}L${w},${h}Z`;
+    L.push(P(`<path d="${cer}" style="fill:var(--primary)"/><path d="${cer}" fill="url(#${id}h)" opacity=".4"/>`));
+    // santuario de Monserrate
+    const cw=Math.max(10,w*.028),ch=cw*.55;
+    L.push(`<g><rect x="${f(mx-cw/2)}" y="${f(my-ch)}" width="${f(cw)}" height="${f(ch)}" style="fill:var(--cloud)"/><rect x="${f(mx-cw/2-cw*.16)}" y="${f(my-ch*1.9)}" width="${f(cw*.28)}" height="${f(ch*1.9)}" style="fill:var(--cloud)"/><rect x="${f(mx+cw/2-cw*.12)}" y="${f(my-ch*1.9)}" width="${f(cw*.28)}" height="${f(ch*1.9)}" style="fill:var(--cloud)"/><path d="M${f(mx-cw/2)},${f(my-ch)}L${f(mx)},${f(my-ch*1.6)}L${f(mx+cw/2)},${f(my-ch)}Z" style="fill:var(--cherry)"/></g>`);
+    // teleférico
+    const bx=w*.4,by=h*.62;L.push(`<line x1="${f(bx)}" y1="${f(by)}" x2="${f(mx-cw*.7)}" y2="${f(my-ch*.2)}" style="stroke:var(--hero)" stroke-width="1.2" opacity=".8"/><rect x="${f(bx+(mx-bx)*.55-4)}" y="${f(by+(my-by)*.55-2)}" width="8" height="6" rx="1" style="fill:var(--accent)"/>`);
+    L.push(fog(h*.6,h*.04,.35));
+    // ciudad: edificios de ladrillo con ventanas
+    let ci='';let x=-5;const base=h*.86;
+    while(x<w){const bw=R(.035,.075)*w,bh=R(.07,.15)*h*(x>w*.42&&x<w*.52?1.7:1),col=r()<.62?'--earth':r()<.5?'--hero':'--accent';
+      ci+=`<rect x="${f(x)}" y="${f(base-bh)}" width="${f(bw-1.5)}" height="${f(bh+h*.2)}" style="fill:var(${col})"/>`;
+      for(let yy=base-bh+5;yy<base-3;yy+=7*sc+3)for(let xx=x+3;xx<x+bw-6;xx+=6*sc+2)if(r()<.7)ci+=`<rect x="${f(xx)}" y="${f(yy)}" width="${f(2.2*sc+.8)}" height="${f(2.6*sc+.8)}" style="fill:var(--cloud)" opacity=".75"/>`;
+      x+=bw}
+    L.push(P(ci));
+    L.push(P(`<path d="${hillPath(h*.9,h*.02,6,.7)}" style="fill:var(--leaf)"/>`));
+  }else if(region==='eje'){
+    // Valle de Cocora: lomas en capas, niebla y palmas de cera altísimas
+    L.push(P(`<path d="${hillPath(h*.46,h*.05,5,.3)}" style="fill:var(--hero)" opacity=".45"/>`));
+    L.push(fog(h*.47,h*.05,.5));
+    L.push(P(`<path d="${hillPath(h*.58,h*.05,6,1.4)}" style="fill:var(--primary)" opacity=".9"/><path d="${hillPath(h*.58,h*.05,6,1.4)}" fill="url(#${id}h)" opacity=".3"/>`));
+    L.push(fog(h*.6,h*.035,.35));
+    L.push(P(`<path d="${hillPath(h*.7,h*.04,7,2.6)}" style="fill:var(--leaf)"/>`));
+    const palm=(x,base,top,sz)=>{let o=`<path d="M${f(x-1.6*sz)},${f(base)}L${f(x-1.1*sz)},${f(top)}L${f(x+1.1*sz)},${f(top)}L${f(x+1.6*sz)},${f(base)}Z" style="fill:var(--cloud)"/>`;
+      for(let y=top+8;y<base;y+=7)o+=`<line x1="${f(x-1.5*sz)}" y1="${f(y)}" x2="${f(x+1.5*sz)}" y2="${f(y)}" style="stroke:var(--hero)" stroke-width=".6" opacity=".45"/>`;
+      for(let q=0;q<10;q++){const a=-Math.PI/2+(q-4.5)*.5,len=(20+R(0,8))*sz,ex=x+Math.cos(a)*len,ey=top+Math.sin(a)*len*.4+len*.62,mx=(x+ex)/2,my=top-len*.12,nx=-(ey-top)/len,ny=(ex-x)/len;
+        o+=`<path d="M${f(x)},${f(top)}Q${f(mx+nx*4*sz)},${f(my+ny*4*sz)} ${f(ex)},${f(ey)}Q${f(mx)},${f(my+3*sz)} ${f(x)},${f(top)}Z" style="fill:var(${q%2?'--primary':'--leaf'})"/>`}
+      return o};
+    let pc='';[[.1,.2,1.1],[.26,.3,.8],[.42,.16,1.25],[.57,.34,.7],[.7,.24,.95]].forEach(([px,pt,ps])=>{pc+=palm(w*px+R(-10,10),h*.76,h*pt,ps*sc*1.9)});
+    L.push(P(pc));
+    let gd='';const gx=w*R(.84,.92);for(let q=0;q<8;q++){const x=gx+R(-16,16),top=h*R(.42,.58),bend=R(-24,24);gd+=`<path d="M${f(x)},${h}Q${f(x+bend*.3)},${f((h+top)/2)} ${f(x+bend)},${f(top)}" style="stroke:var(--leaf)" stroke-width="3" fill="none"/>`}
+    L.push(P(gd));
+  }else if(region==='narino'||region==='huila'){
+  if(region==='narino'){
     const vx=w*R(.3,.45),vy=h*.32,vw=w*.28;
-    L.push(`<g filter="url(#${id}r)"><path d="M${f(vx-vw)},${f(h*.66)}L${f(vx-vw*.14)},${f(vy)}L${f(vx+vw*.14)},${f(vy)}L${f(vx+vw)},${f(h*.66)}Z" style="fill:var(--hero)" opacity=".6"/><path d="M${f(vx-vw*.14)},${f(vy)}L${f(vx+vw*.14)},${f(vy)}L${f(vx+vw*.24)},${f(vy+h*.06)}L${f(vx+vw*.05)},${f(vy+h*.04)}L${f(vx-vw*.1)},${f(vy+h*.07)}L${f(vx-vw*.24)},${f(vy+h*.06)}Z" style="fill:var(--cloud)" opacity=".9"/><path d="M${f(vx-vw)},${f(h*.66)}L${f(vx-vw*.14)},${f(vy)}L${f(vx+vw)},${f(h*.66)}Z" fill="url(#${id}h)" opacity=".35"/></g>`);
+    L.push(`<g filter="url(#${id}p)"><path d="M${f(vx-vw)},${f(h*.66)}L${f(vx-vw*.14)},${f(vy)}L${f(vx+vw*.14)},${f(vy)}L${f(vx+vw)},${f(h*.66)}Z" style="fill:var(--hero)" opacity=".6"/><path d="M${f(vx-vw*.14)},${f(vy)}L${f(vx+vw*.14)},${f(vy)}L${f(vx+vw*.24)},${f(vy+h*.06)}L${f(vx+vw*.05)},${f(vy+h*.04)}L${f(vx-vw*.1)},${f(vy+h*.07)}L${f(vx-vw*.24)},${f(vy+h*.06)}Z" style="fill:var(--cloud)" opacity=".9"/><path d="M${f(vx-vw)},${f(h*.66)}L${f(vx-vw*.14)},${f(vy)}L${f(vx+vw)},${f(h*.66)}Z" fill="url(#${id}h)" opacity=".35"/></g>`);
     // colcha nariñense: parcelas dentro de la loma
     const hill=`M0,${h}L0,${f(h*.6)}Q${f(w*.25)},${f(h*.5)} ${f(w*.5)},${f(h*.58)}Q${f(w*.78)},${f(h*.66)} ${w},${f(h*.55)}L${w},${h}Z`;
     let q='';const cols=['--leaf','--earth','--primary','--accent','--leaf','--earth'];
     for(let row=0;row<6;row++){let x=-20;const y=h*(.5+row*.07);while(x<w){const ww=R(w*.07,w*.16),c=cols[Math.floor(r()*cols.length)];
       q+=`<path d="M${f(x)},${f(y+R(-6,6))}L${f(x+ww)},${f(y+R(-10,4))}L${f(x+ww+R(-8,8))},${f(y+h*.075)}L${f(x+R(-8,8))},${f(y+h*.08)}Z" style="fill:var(${c});stroke:var(--hero)" stroke-width="1" opacity="${c==='--accent'?'.55':'.85'}"/>`;x+=ww}}
-    L.push(`<clipPath id="${id}k"><path d="${hill}"/></clipPath><g filter="url(#${id}r)"><path d="${hill}" style="fill:var(--leaf)"/><g clip-path="url(#${id}k)">${q}</g></g>`);
+    L.push(`<clipPath id="${id}k"><path d="${hill}"/></clipPath><g filter="url(#${id}p)"><path d="${hill}" style="fill:var(--leaf)"/><g clip-path="url(#${id}k)">${q}</g></g>`);
   }else if(region==='huila'){
-    L.push(`<g filter="url(#${id}r)">${ridge(h*.5,h*.12,8,'--hero',.5,true)}</g>`);
+    L.push(`<g filter="url(#${id}p)">${ridge(h*.5,h*.12,8,'--hero',.5,true)}</g>`);
     // terrazas de tierra roja con curvas de nivel
     let tr='';for(let k=0;k<6;k++){const y0=h*(.58+k*.045);let d=`M0,${h}L0,${f(y0)}`;for(let i=1;i<=8;i++){const x=i/8*w;d+=`Q${f(x-w/16)},${f(y0-R(6,18))} ${f(x)},${f(y0+R(-4,4))}`}d+=`L${w},${h}Z`;tr+=`<path d="${d}" style="fill:var(${k%2?'--earth':'--primary'})" opacity="${f(.55+k*.08)}"/>`}
-    L.push(`<g filter="url(#${id}r)">${tr}</g>`);
-  }else if(region==='eje'){
-    L.push(`<g filter="url(#${id}r)">${ridge(h*.52,h*.12,8,'--hero',.5,true)}${ridge(h*.62,h*.1,8,'--primary',.85,false)}</g>`);
-    // palmas de cera y guadua
-    let pc='';for(let k=0;k<3;k++){const x=w*R(.08,.6),top=h*R(.18,.3);pc+=`<line x1="${f(x)}" y1="${h}" x2="${f(x+R(-4,4))}" y2="${f(top)}" style="stroke:var(--cloud)" stroke-width="${f(R(4,5.5))}" opacity=".95"/>`;
-      for(let j=0;j<8;j++){const a=-Math.PI/2+(j-3.5)*.5,l=R(26,38);pc+=`<path d="M${f(x)},${f(top)}q${f(Math.cos(a)*l*.6)},${f(-8)} ${f(Math.cos(a)*l)},${f(Math.sin(a)*l*.5+8)}" style="stroke:var(--leaf)" stroke-width="4" fill="none" stroke-linecap="round"/>`}}
-    let gd='';const gx=w*R(.72,.88);for(let k=0;k<9;k++){const x=gx+R(-18,18),top=h*R(.32,.5),bend=R(-30,30);gd+=`<path d="M${f(x)},${h}Q${f(x+bend*.3)},${f((h+top)/2)} ${f(x+bend)},${f(top)}" style="stroke:var(--leaf)" stroke-width="3.2" fill="none"/>`;for(let j=1;j<6;j++){const t=j/6,yy=h-(h-top)*t;gd+=`<circle cx="${f(x+bend*t*t)}" cy="${f(yy)}" r="2" style="fill:var(--hero)"/>`}}
-    L.push(`<g filter="url(#${id}r)">${pc}${gd}</g>`);
-  }else{ // cundinamarca: montañas en niebla, sombrío de plátano
-    L.push(`<g filter="url(#${id}r)">${ridge(h*.46,h*.12,8,'--hero',.38,false)}</g>`);
-    L.push(`<rect x="0" y="${f(h*.44)}" width="${w}" height="${f(h*.07)}" style="fill:var(--cloud)" opacity=".55"/>`);
-    L.push(`<g filter="url(#${id}r)">${ridge(h*.56,h*.1,8,'--hero',.6,true)}</g>`);
-    L.push(`<rect x="0" y="${f(h*.55)}" width="${w}" height="${f(h*.05)}" style="fill:var(--cloud)" opacity=".4"/>`);
-    L.push(`<g filter="url(#${id}r)">${ridge(h*.66,h*.08,9,'--primary',.9,false)}</g>`);
-    let pl='';const x=w*R(.72,.86),top=h*.42;pl+=`<path d="M${f(x-3)},${h}L${f(x-2)},${f(top+18)}L${f(x+2)},${f(top+18)}L${f(x+3)},${h}Z" style="fill:var(--hero)"/>`;
-    for(let k=0;k<6;k++){const a=-Math.PI/2+(k-2.5)*.55,Lr=h*R(.2,.28),ex=x+Math.cos(a)*Lr,ey=top+18+Math.sin(a)*Lr*.7+Lr*.28,mx=(x+ex)/2,my=(top+18+ey)/2-Lr*.12,dx=ex-x,dy=ey-top-18,dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,wd=Lr*.2;
-      pl+=`<path d="M${f(x)},${f(top+18)}Q${f(mx+nx*wd)},${f(my+ny*wd)} ${f(ex)},${f(ey)}Q${f(mx-nx*wd)},${f(my-ny*wd)} ${f(x)},${f(top+18)}Z" style="fill:var(${k%2?'--leaf':'--primary'})"/><path d="M${f(x)},${f(top+18)}Q${f(mx)},${f(my)} ${f(ex)},${f(ey)}" style="stroke:var(--hero)" stroke-width="1" fill="none" opacity=".6"/>`}
-    L.push(`<g filter="url(#${id}r)">${pl}</g>`);
+    L.push(`<g filter="url(#${id}p)">${tr}</g>`);
+  }}else{ // Cundinamarca: montañas en niebla, finca con techo de teja y surcos de café
+    L.push(P(`<path d="${hillPath(h*.4,h*.06,5,.2)}" style="fill:var(--hero)" opacity=".35"/>`));
+    L.push(fog(h*.42,h*.06,.55));
+    L.push(P(`<path d="${hillPath(h*.52,h*.06,6,1.1)}" style="fill:var(--hero)" opacity=".6"/><path d="${hillPath(h*.52,h*.06,6,1.1)}" fill="url(#${id}h)" opacity=".35"/>`));
+    L.push(fog(h*.55,h*.04,.4));
+    const nh=hillPath(h*.66,h*.04,6,2.3);
+    let rows='';for(let rr=0;rr<5;rr++){const y0=h*(.72+rr*.045);for(let x=w*.02+rr*6;x<w*.62;x+=9*sc+5)rows+=`<circle cx="${f(x)}" cy="${f(y0+Math.sin(x/60+rr)*4)}" r="${f(2.6*sc+1)}" style="fill:var(--primary)"/>`}
+    L.push(`<clipPath id="${id}n"><path d="${nh}"/></clipPath>`+P(`<path d="${nh}" style="fill:var(--leaf)"/><g clip-path="url(#${id}n)">${rows}</g>`));
+    // casa de finca
+    const hx=w*R(.3,.42),hy=h*.66,hw=Math.max(26,w*.07),hh=hw*.5;
+    L.push(P(`<rect x="${f(hx-hw/2)}" y="${f(hy-hh)}" width="${f(hw)}" height="${f(hh)}" style="fill:var(--cloud)"/><path d="M${f(hx-hw*.62)},${f(hy-hh)}L${f(hx-hw*.38)},${f(hy-hh*1.75)}L${f(hx+hw*.38)},${f(hy-hh*1.75)}L${f(hx+hw*.62)},${f(hy-hh)}Z" style="fill:var(--cherry)"/><rect x="${f(hx-hw*.08)}" y="${f(hy-hh*.62)}" width="${f(hw*.16)}" height="${f(hh*.62)}" style="fill:var(--hero)"/><rect x="${f(hx-hw*.36)}" y="${f(hy-hh*.7)}" width="${f(hw*.14)}" height="${f(hh*.28)}" style="fill:var(--sky)"/><rect x="${f(hx+hw*.22)}" y="${f(hy-hh*.7)}" width="${f(hw*.14)}" height="${f(hh*.28)}" style="fill:var(--sky)"/>`));
+    let pl='';const x=w*R(.74,.86),top=h*.44;pl+=`<path d="M${f(x-3)},${h}L${f(x-2)},${f(top+18)}L${f(x+2)},${f(top+18)}L${f(x+3)},${h}Z" style="fill:var(--hero)"/>`;
+    for(let q=0;q<6;q++){const a=-Math.PI/2+(q-2.5)*.55,Lr=h*R(.2,.28),ex=x+Math.cos(a)*Lr,ey=top+18+Math.sin(a)*Lr*.7+Lr*.28,mx=(x+ex)/2,my=(top+18+ey)/2-Lr*.12,dx=ex-x,dy=ey-top-18,dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,wd=Lr*.2;
+      pl+=`<path d="M${f(x)},${f(top+18)}Q${f(mx+nx*wd)},${f(my+ny*wd)} ${f(ex)},${f(ey)}Q${f(mx-nx*wd)},${f(my-ny*wd)} ${f(x)},${f(top+18)}Z" style="fill:var(${q%2?'--leaf':'--primary'})"/>`}
+    L.push(P(pl));
   }
   s+=L.join('');
   // Primer plano: rama de café con hojas de nervadura, cerezas en tres grados de maduración y flores
@@ -232,8 +291,8 @@ function ilus2(w,h,region,seed){
       const nC=3+Math.floor(r()*3);for(let k=0;k<nC;k++){const tone=r(),col=tone<.62?'--cherry':tone<.85?'--accent':'--leaf';ch+=`<circle cx="${f(bx+R(-10,10)*(h/520))}" cy="${f(by+R(2,14)*(h/520))}" r="${f(R(5,7)*(h/520))}" style="fill:var(${col});stroke:var(--hero)" stroke-width=".8"/>`}
       if(r()<.35)ch+=`<g style="fill:var(--cloud)">${[0,1,2,3,4].map(k=>{const a=k*1.256;return `<ellipse cx="${f(bx+Math.cos(a)*4)}" cy="${f(by-8+Math.sin(a)*4)}" rx="3" ry="1.6" transform="rotate(${f(a*57.3)} ${f(bx+Math.cos(a)*4)} ${f(by-8+Math.sin(a)*4)})"/>`}).join('')}</g>`;}
     return `<g filter="url(#${id}r)">${o}${lv}</g>${ch}`};
-  if(region!=='sierra'){s+=branch(-10,h*.98,1,w*.5,5)}
-  s+=branch(w+10,h*1.0,-1,w*.4,4);
+  if(region!=='sierra'&&region!=='bogota'){s+=branch(-10,h*.98,1,w*.5,5)}
+  if(region!=='bogota')s+=branch(w+10,h*1.0,-1,w*.4,4);
   // pastos
   let gr='';for(let i=0;i<Math.round(w/7);i++){const x=R(0,w),len=R(.06,.16)*h,b=R(-10,10);gr+=`<path d="M${f(x)},${h}q${f(b*.3)},${f(-len*.6)} ${f(b)},${f(-len)}" stroke-width="${f(R(1,2))}"/>`}
   s+=`<g style="stroke:var(--hero)" fill="none" opacity=".7">${gr}</g>`;
@@ -250,10 +309,24 @@ const ICON={
  mapa:'<path class="f" d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
  historias:'<path class="f" d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
  aprende:'<path d="M12.5 4.5c-.3 2.8-1.6 5-3.6 6.8M12.5 4.5c.4 2.6 1.6 4.6 3.4 6"/><circle class="f" cx="8.2" cy="15" r="3.8"/><circle class="f" cx="16" cy="14.3" r="3.6"/><path class="f" d="M12.5 4.5c2.6-1.8 5.6-1.4 7.5.6-2.4 1.6-5.3 1.6-7.5-.6z"/>',
- perfil:'<circle class="f" cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+ perfil:'<path class="f" d="M8.3 6.4c.3-2.1 1.7-3.5 3.7-3.5s3.4 1.4 3.7 3.5z"/><path d="M3.2 7.1c2.5-1 5.4-1.4 8.8-1.4s6.3.4 8.8 1.4"/><circle class="f" cx="12" cy="10.8" r="3"/><path d="M4.5 21c0-4 3.3-6.2 7.5-6.2s7.5 2.2 7.5 6.2"/>',
  cafe:'<path class="f" d="M5 9h11v4.6a5.4 5.4 0 0 1-5.4 5.4h-.2A5.4 5.4 0 0 1 5 13.6z"/><path d="M16 10.4h1.3a2.6 2.6 0 0 1 0 5.2h-1.8"/><path d="M3 21.2h15"/><path d="M8.6 2.6c-1 1.1.9 2.1-.1 3.3M12.4 2.6c-1 1.1.9 2.1-.1 3.3"/>',
  finca:'<path d="M3.5 20.5c4.5-1.2 9.5-5.6 13-15"/><path class="f" d="M8.6 15.4c-3.4.5-5.6-1-6.3-3.6 3.2-.6 5.4.9 6.3 3.6z"/><path class="f" d="M14.6 9.4c-.1-3.3 1.7-5.7 4.8-6.4.2 3.2-1.7 5.6-4.8 6.4z"/><circle class="c" cx="11.6" cy="17.4" r="2.2"/><circle class="c" cx="15.4" cy="14.4" r="2.2"/>',
  asociacion:'<path class="f" d="M7 8h10l1.9 9.4a3.4 3.4 0 0 1-3.3 4.1H8.4a3.4 3.4 0 0 1-3.3-4.1z"/><path d="M9.2 8c-.6-1.7-.2-3.3 1-4.4h3.6c1.2 1.1 1.6 2.7 1 4.4"/><circle class="c" cx="10" cy="14" r="1.35"/><circle class="c" cx="14" cy="14" r="1.35"/><circle class="c" cx="12" cy="17.3" r="1.35"/>'
+,
+ o_empiezo:'<ellipse class="f" cx="12" cy="12" rx="5.6" ry="8.2" transform="rotate(-28 12 12)"/><path d="M14.6 5.2c-3.4 2.6-4.6 8.6-2.4 13.8"/>',
+ o_algo:'<path d="M12 21v-8.5"/><path class="f" d="M12 12.5c-4.5.4-7-1.8-7.5-5.5 4-.3 6.8 1.7 7.5 5.5z"/><path class="f" d="M12 15c3.8-.1 6.3-2.3 6.7-6-3.6-.1-6.1 2-6.7 6z"/><path d="M8 21h8"/>',
+ o_finca:'<path class="f" d="M5.5 11.5 12 6.2l6.5 5.3V19h-13z"/><path d="M3.5 12.6 12 5.5l8.5 7.1"/><path d="M10.2 19v-4.2h3.6V19"/><path d="M2.5 21h19"/>',
+ o_comprar:'<path class="f" d="M6.5 7.5h11l1 13h-13z"/><path d="M6.5 7.5 8 3.5h8l1.5 4"/><ellipse class="c" cx="12" cy="14" rx="2" ry="3"/>',
+ o_aprender:'<path class="f" d="M3.8 11.5h16.4a8.2 8.2 0 0 1-16.4 0z"/><path d="M15.5 3.8 10.6 13"/><circle class="c" cx="16" cy="3.4" r="1.7"/>',
+ o_dulce:'<path class="f" d="M12 3.5c3.5 4.6 5.6 7.8 5.6 10.6a5.6 5.6 0 0 1-11.2 0c0-2.8 2.1-6 5.6-10.6z"/><path d="M9.6 14.6a2.6 2.6 0 0 0 2.4 2.4"/>',
+ o_cuerpo:'<rect class="f" x="4.5" y="4.5" width="15" height="15" rx="2.2"/><path d="M4.5 12h15M12 4.5v15"/>',
+ o_frutal:'<circle class="f" cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="5.2"/><path d="M12 6.8v10.4M6.8 12h10.4M8.3 8.3l7.4 7.4M15.7 8.3l-7.4 7.4"/>',
+ o_leche:'<path class="f" d="M5 9h11v4.6a5.4 5.4 0 0 1-5.4 5.4h-.2A5.4 5.4 0 0 1 5 13.6z"/><path d="M16 10.4h1.3a2.6 2.6 0 0 1 0 5.2h-1.8"/><path class="c" d="M10.5 14.2c-1.8-1-2.3-2.4-1.4-3.2.7-.6 1.4-.2 1.4.5 0-.7.7-1.1 1.4-.5.9.8.4 2.2-1.4 3.2z"/>',
+ o_nose:'<path class="f" d="M12 3.2l1.9 6.1 6.3 2.2-6.3 2.1L12 20l-1.9-6.4-6.3-2.1 6.3-2.2z"/><path d="M19 3.5v3M17.5 5h3"/>',
+ o_cerca:'<path class="f" d="M7.4 3.8c1.7 0 2.6 1.9 2.6 4.2s-.9 3.6-2.5 3.6S4.8 10.3 4.8 8s.9-4.2 2.6-4.2z"/><path class="f" d="M16.4 9.8c1.7 0 2.6 1.9 2.6 4.2s-.9 3.6-2.5 3.6-2.7-1.3-2.7-3.6.9-4.2 2.6-4.2z"/><path d="M5.6 14.4h3.4M14.6 20.4h3.4"/>',
+ o_corto:'<circle class="f" cx="5.8" cy="15.8" r="3.6"/><circle class="f" cx="18.2" cy="15.8" r="3.6"/><path d="M5.8 15.8 9.4 8.2h5.2l3.6 7.6M9.4 8.2l2.4 7.6H5.8M11.8 15.8l2.8-7.6M8 6.2h3"/>',
+ o_paseo:'<path class="f" d="M2.5 18.5 8.8 8l4 5.8 2.6-3.4 6.1 8.1z"/><path d="M4 21.2c3-1.4 5.2-1.4 8 0s5 1.4 8 0"/><circle class="c" cx="17.5" cy="5.5" r="2"/>',
 };
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
 const hearts=(n,id)=>`<span class="hearts" role="${id?'radiogroup':'img'}" aria-label="Calificación: ${n} de 5">${[1,2,3,4,5].map(i=>id?`<button class="${i<=n?'on':''}" data-act="rate" data-id="${id}" data-v="${i}" aria-label="${i} de 5">${HEART}</button>`:`<i class="${i<=n?'on':''}">${HEART}</i>`).join('')}</span>`;
@@ -276,6 +349,7 @@ const DQ=[
  ['sabor','¿Cómo te gusta el café?','Si no sabes, elige "Sorpréndeme".',[['dulce','Dulce y suave','Panela, caramelo, miel'],['cuerpo','Con cuerpo','Chocolate, cacao, nuez'],['frutal','Frutal y brillante','Cítricos, frutos rojos, floral'],['leche','Con leche','Capuchino, latte o pintado'],['nose','Sorpréndeme','Todavía no lo sé']]],
  ['dist','¿Qué tan lejos quieres ir?','',[['cerca','A pie','Hasta 500 m'],['corto','Un trayecto corto','Entre 1 y 3 km'],['paseo','Estoy de paseo','Entre 5 y 10 km']]]
 ];
+const OPT_IC={empiezo:'o_empiezo',algo:'o_algo',experto:'finca',tomar:'cafe',finca:'o_finca',comprar:'o_comprar',aprender:'o_aprender',dulce:'o_dulce',cuerpo:'o_cuerpo',frutal:'o_frutal',leche:'o_leche',nose:'o_nose',cerca:'o_cerca',corto:'o_corto',paseo:'o_paseo'};
 const SABOR={dulce:['panela','caramelo','miel','dulzor'],cuerpo:['chocolate','cacao','nuez','secos'],frutal:['cítricos','frutas','rojas','floral','acidez','brillante','durazno'],leche:['chocolate','caramelo','nuez','cacao','panela'],nose:[]};
 const RANGO={cerca:.5,corto:3,paseo:10};
 function diagResults(D){
@@ -307,7 +381,7 @@ function diagStep(){
   const [key,title,sub,opts]=DQ[DSTEP];
   openSheet(`<div class="steps" aria-label="Pregunta ${DSTEP+1} de ${DQ.length}">${DQ.map((_,i)=>`<i class="${i<=DSTEP?'on':''}"></i>`).join('')}</div>
    <p class="lb">Pregunta ${DSTEP+1} de ${DQ.length}</p><h2>${title}</h2>${sub?`<p class="meta">${sub}</p>`:''}
-   <div class="dopts">${opts.map(([v,b,s])=>`<button class="dopt2" data-act="dans" data-k="${key}" data-v="${v}" aria-pressed="${DTMP[key]===v}"><b>${b}</b><small>${s}</small></button>`).join('')}</div>
+   <div class="dopts3">${opts.map(([v,b,s])=>`<button class="dopt3" data-act="dans" data-k="${key}" data-v="${v}" aria-pressed="${DTMP[key]===v}"><span class="oi"><svg viewBox="0 0 24 24">${ICON[OPT_IC[v]]||''}</svg></span><span class="ot"><b>${b}</b><small>${s}</small></span><span class="radio" aria-hidden="true"></span></button>`).join('')}</div>
    ${DSTEP>0?'<button class="btn alt" data-act="dback">Atrás</button>':'<button class="btn alt" data-act="cerrar">Ahora no</button>'}`);
 }
 
@@ -328,8 +402,8 @@ function renderHoy(){
   const intents=[['cafe','Tomar un café','Cafés y tostadoras'],['finca','Visitar una finca','Pequeños productores'],['asociacion','Asociaciones','Compra a varias familias']];
   const st=DB.stories.filter(s=>s.d===dk).slice(0,4);
   const res=DIAG?diagResults(DIAG):null,top=res&&res[0];
-  const bgu=top?(top.p.foto?esc(top.p.foto):(PH[top.p.t]?phUrl(top.p.t,900):'')):'',bg=bgu?` style="background-image:linear-gradient(to top,rgba(12,18,14,.88),rgba(12,18,14,.25) 75%),url(${bgu})"`:'';
-  const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café colombiano${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas y te armamos una selección a tu gusto, cerca de donde estás. Cada café que califiques afina las siguientes.</p><button class="btn" data-act="diag">Empezar →</button></div>`
+  const bgu=top?(top.p.foto?esc(top.p.foto):(PH[top.p.t]?phUrl(top.p.t,900):'')):'',bg=bgu?` style="background-image:linear-gradient(to top,rgba(10,14,12,.9) 0%,rgba(10,14,12,.62) 55%,rgba(10,14,12,.5) 100%),url(${bgu})"`:'';
+  const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café colombiano${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas y te armamos una selección a tu gusto, cerca de donde estás.</p><button class="btn" data-act="diag">Empezar →</button></div>`
    :`<div class="rec ${bg?'ph':''}"${bg}><span class="eyebrow">Tu café de hoy${P.nombre?', '+esc(P.nombre):''}</span><h2>${esc(top.p.n)}</h2><p>${esc(reasonOf(top,DIAG))}</p>
      <div class="row"><button class="btn" data-act="ficha" data-id="${top.p.id}">Ver el lugar</button><button class="btn ghost" data-act="diag">Cambiar respuestas</button></div></div>
      ${res.length>1?`<div class="alts"><p class="lb">También te pueden gustar</p>${res.slice(1).map(x=>`<button class="alt" data-act="ficha" data-id="${x.p.id}"><span class="th">${imgFor(x.p)}</span><span>${tipoTag(x.p)}<b>${esc(x.p.n)}</b><small>${esc(reasonOf(x,DIAG))}</small></span></button>`).join('')}</div>`:''}
@@ -345,20 +419,20 @@ function renderHoy(){
     ${total>N?`<button class="btn alt more" data-act="tab" data-t="mapa">Ver los ${total} en el mapa</button>`:''}
    </div>
    <div class="hoy-c">${storiesBlock(st)}
-   ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(640,220,T.seed,dk)}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
+   ${sameDept?`<div class="terroir">${D.photo?`<img class="hphoto" src="${esc(D.photo)}" alt="">`:`<div class="bgart">${ilusC(640,220,T.seed,sceneKey())}</div>`}<div class="veil"></div><div class="txt"><span class="eyebrow">El café de ${esc(D.n)}</span><span class="t1">${esc(D.fr)}</span><span>${esc(D.alt)} · ${esc(D.no)}</span></div></div>`:''}
    ${footHTML()}</div>
   </div>`;
 }
-const footHTML=()=>`<footer class="foot"><p>Hecho con empuje colombiano.</p><p class="ver">Prototipo, versión ${VERSION} · ${VERSION_FECHA}</p></footer>`;
+let FHN=0;const footHTML=()=>{const hid='hc'+(FHN++);return `<footer class="foot"><p>Hecho con ganas en <svg class="flagheart" viewBox="0 0 32 29" role="img" aria-label="Colombia"><defs><clipPath id="${hid}"><path d="M16 28.2C7.6 21.8 1.5 16.6 1.5 9.6 1.5 5 4.9 1.5 9.2 1.5c2.9 0 5.3 1.6 6.8 4 1.5-2.4 3.9-4 6.8-4 4.3 0 7.7 3.5 7.7 8.1 0 7-6.1 12.2-14.5 18.6z"/></clipPath></defs><g clip-path="url(#${hid})"><rect width="32" height="14.5" fill="#FCD116"/><rect y="14.5" width="32" height="7.2" fill="#003893"/><rect y="21.7" width="32" height="8" fill="#CE1126"/><ellipse cx="9.5" cy="7" rx="4.2" ry="2.6" fill="#fff" opacity=".35" transform="rotate(-30 9.5 7)"/></g></svg></p><p class="ver">Prototipo, versión ${VERSION} · ${VERSION_FECHA}</p></footer>`};
 const storiesBlock=st=>st.length?`<div class="sec"><h2>Historias de la vereda</h2><button class="link" data-act="tab" data-t="historias">Ver todas</button></div><div class="stories">${st.map(storyCard).join('')}</div>`:'';
 
 /* ---------- Historias ---------- */
 function renderHistorias(){
   const dk=themeKey(),list=DB.stories.filter(s=>s.d===dk&&(state.f==='todos'||s.kind===state.f)),D=DB.deps[dk];
-  $('#v-historias').innerHTML=`<div class="banner-art">${ilusC(1200,200,THEMES[dk].seed+5)}</div><div class="wrap">
-   <div class="pagehead" style="margin-top:14px"><div class="kick">Historias de la vereda</div><h2>${esc(D?D.n:'')}</h2></div>
+  $('#v-historias').innerHTML=`<div class="banner-art hist-art">${ilusC(900,300,THEMES[dk].seed+5,sceneKey())}</div><div class="wrap">
+   <div class="pagehead" style="margin-top:14px"><div class="kick">Historias de la vereda</div><h2>${sceneKey()==='bogota'?'Bogotá y Cundinamarca':esc(D?D.n:'')}</h2></div>
    <p class="lead">Quién cultiva el café, cómo lo trabaja y cómo comprarlo directo, contado con sus fotos y sus palabras.</p>
-   <div class="chips">${chipsHTML()}</div>
+   <div class="chips wrap-chips">${chipsHTML()}</div>
    <div class="stories st-all" style="margin-top:14px">${list.map(storyCard).join('')||'<div class="empty" style="grid-column:1/-1">Todavía no hay historias de este tipo.</div>'}</div>
    <p class="note">Mientras una historia esté marcada como borrador, su texto es de ejemplo. Cada historia real se escribe con la familia después de la visita y con su aprobación.</p>
    <div class="panel" style="padding:14px;margin-top:14px"><h3 style="font:600 18px var(--display)">¿Conoces una finca, un café o una asociación para contar?</h3><p style="color:var(--text-muted);margin-top:4px;font-size:14px">Cuéntanos dónde queda y lo incluimos en la próxima ruta de visitas.</p><button class="btn alt" data-act="sug" style="width:auto;padding:10px 16px">Proponer un lugar</button></div></div>`;
@@ -385,38 +459,39 @@ function guideHTML(){
   const {proc,tos}=state.guide,ranked=methodsRanked(),any=proc||tos,top=any?ranked.filter(x=>x.s===ranked[0].s&&x.s>0).length:0;
   const seg=(k,opts)=>`<div class="seg2">${opts.map(o=>`<button class="tag" data-act="guide" data-k="${k}" data-v="${o}" aria-pressed="${state.guide[k]===o}">${o}</button>`).join('')}</div>`;
   return `<div class="guide">
-   <div class="sec" style="margin-top:0"><h2>¿Con qué lo preparo?</h2></div>
-   <p class="lead" style="margin-top:0">Mira en la bolsa o en la ficha del lugar el proceso y la tostión. Te decimos qué método lo aprovecha mejor.</p>
+   <p class="lead" style="margin-top:4px">Mira en la bolsa o en la ficha del lugar el proceso y la tostión. Te decimos qué método lo aprovecha mejor.</p>
    <div class="gsel"><div><span class="lb">Proceso</span>${seg('proc',['Lavado','Honey','Natural'])}</div><div><span class="lb">Tostión</span>${seg('tos',['Clara','Media','Oscura'])}</div></div>
    <div class="mgrid">${ranked.map((x,i)=>{const m=x.m,rec=any&&i<Math.max(top,1)&&x.s>0;return `<article class="mcard ${rec?'rec2':''}">${METHOD_PH[m.id]?phFig(METHOD_PH[m.id],600):''}${rec?'<span class="badge">Recomendado</span>':''}<h3>${esc(m.n)}</h3><p class="res">${esc(m.res)}</p>
      <dl><div><dt>Proporción</dt><dd>${esc(m.prop)}</dd></div><div><dt>Molienda</dt><dd>${esc(m.mol)}</dd></div><div><dt>Agua</dt><dd>${esc(m.temp)}</dd></div><div><dt>Tiempo</dt><dd>${esc(m.time)}</dd></div></dl>
      <p class="eq"><b>Necesitas:</b> ${esc(m.eq)}</p><p class="eq"><b>Ideal para:</b> ${esc(m.ideal)}</p></article>`}).join('')}</div>
-   <p class="note" style="margin-top:12px">Son puntos de partida. Si sale amargo, muele más grueso; si sale aguado o agrio, más fino.</p></div>`;
+   <aside class="tipbox"><span class="tipic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path class="f" d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></span><div><b>Consejo</b><p>Son puntos de partida. Si sale amargo, muele más grueso; si sale aguado o agrio, más fino.</p></div></aside></div>`;
 }
 function renderAprende(){
   const valid=P.lessons.filter(id=>DB.lessons.some(l=>l.id===id)),n=valid.length,tot=DB.lessons.length||1;
+  const lesHTML=l=>{const on=P.lessons.includes(l.id);return `<details class="les" id="les-${l.id}"><summary><span class="tick ${on?'on':''}" id="tk-${l.id}">${on?'✓':''}</span>${esc(l.t)}</summary><div class="in">${l.img?`<img src="${esc(l.img)}" alt="" loading="lazy">`:(LESSON_PH[l.id]?phFig(LESSON_PH[l.id],700):'')}${l.tx.map(t=>`<p>${esc(t)}</p>`).join('')}${l.ul.length?`<ul>${l.ul.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<button class="btn alt" data-act="leida" data-id="${l.id}">${on?'Marcar como no leída':'Marcar como leída'}</button></div></details>`};
   $('#v-aprende').innerHTML=`<div class="wrap">
-   <div class="pagehead"><div class="kick">Aprende</div><h2>Lo básico para tomar mejor café</h2></div>${phFig('portada',1200,'over apr-hero')}
-   <div class="panel" style="padding:14px;margin-top:12px"><div style="display:flex;justify-content:space-between;font-weight:500"><span id="lprog">Llevas ${n} de ${tot} lecciones</span><span style="color:var(--text-muted)" id="lpct">${Math.round(n/tot*100)}%</span></div><div class="bar"><i id="lbar" style="width:${n/tot*100}%"></i></div></div>
-   <div class="catnav">${CATS.map(([k,t])=>`<button class="chip" data-act="cat" data-c="${k}">${t}</button>`).join('')}<button class="chip" data-act="cat" data-c="guia">Métodos</button></div>
+   <div class="pagehead"><div class="kick">Aprende</div><h2>A reconocer el mejor café que da nuestra tierra</h2></div>${phFig('portada',1200,'over apr-hero')}
+   <div class="lprog"><div><span id="lprog">Llevas ${n} de ${tot} lecciones</span><span id="lpct">${Math.round(n/tot*100)}%</span></div><div class="bar"><i id="lbar" style="width:${n/tot*100}%"></i></div></div>
+   ${DB.methods.length?`<details class="catacc guia-acc" id="cat-guia"><summary><span class="cic"><svg viewBox="0 0 24 24">${ICON.cafe}</svg></span><span class="ct"><b>¿Con qué lo preparo?</b><small>Elige el método según el proceso y la tostión de tu café</small></span><span class="chev" aria-hidden="true"></span></summary><div class="catin">${guideHTML()}</div></details>`:''}
+   <div class="sec"><h2>Lecciones</h2></div>
    <div class="apr-grid">
    ${CATS.map(([k,t,d])=>{const ls=DB.lessons.filter(l=>l.cat===k);if(!ls.length)return '';const done=ls.filter(l=>P.lessons.includes(l.id)).length;
-     return `<section class="cat" id="cat-${k}"><div class="cathead"><h3>${t}</h3><span>${done}/${ls.length}</span></div><p class="lead" style="margin:2px 0 6px">${d}</p>
-     ${ls.map(l=>{const on=P.lessons.includes(l.id);return `<details class="les" id="les-${l.id}"><summary><span class="tick ${on?'on':''}" id="tk-${l.id}">${on?'✓':''}</span>${esc(l.t)}</summary><div class="in">${l.img?`<img src="${esc(l.img)}" alt="" loading="lazy">`:(LESSON_PH[l.id]?phFig(LESSON_PH[l.id],700):'')}${l.tx.map(t=>`<p>${esc(t)}</p>`).join('')}${l.ul.length?`<ul>${l.ul.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<button class="btn alt" data-act="leida" data-id="${l.id}">${on?'Marcar como no leída':'Marcar como leída'}</button></div></details>`}).join('')}</section>`}).join('')}
-   </div>
-   <section id="cat-guia" style="margin-top:28px">${DB.methods.length?guideHTML():''}</section></div>`;
+     return `<details class="catacc" id="cat-${k}"><summary><span class="ct"><b>${t}</b><small>${d}</small></span><span class="cnt">${done}/${ls.length}</span><span class="chev" aria-hidden="true"></span></summary><div class="catin">${ls.map(lesHTML).join('')}</div></details>`}).join('')}
+   </div></div>`;
 }
-function openLesson(id){show('aprende');const d=$('#les-'+id);if(d){d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),60)}}
+function openLesson(id){show('aprende');const d=$('#les-'+id);if(d){const c=d.closest('details.catacc');if(c)c.open=true;d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),60)}}
 
 /* ---------- Perfil ---------- */
 function renderPerfil(){
   const visD=new Set(P.entries.map(e=>(byId(e.pid)||{}).d).filter(Boolean));
   const ent=[...P.entries].sort((a,b)=>b.f.localeCompare(a.f));
-  const scale=(k,n)=>`<span class="dots">${[1,2,3,4,5].map(i=>`<button class="${i<=n?'on':''}" data-act="pref" data-k="${k}" data-v="${i}" aria-label="${i} de 5"></button>`).join('')}</span>`;
-  $('#v-perfil').innerHTML=`<div class="banner-art pf">${ilusC(1200,170,THEMES[themeKey()].seed+9)}</div><div class="wrap">
+  const BEAN='<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="8.6" transform="rotate(-28 12 12)"/><path d="M14.8 4.9c-3.6 2.8-4.9 9-2.6 14.4"/></svg>';
+  const scale=(k,n)=>`<span class="beans" role="radiogroup" aria-label="${k==='acidez'?'Acidez':'Cuerpo'}">${[1,2,3,4,5].map(i=>`<button class="${i<=n?'on':''}" role="radio" aria-checked="${i===n}" data-act="pref" data-k="${k}" data-v="${i}" aria-label="${i} de 5">${BEAN}</button>`).join('')}</span>`;
+  $('#v-perfil').innerHTML=`${phFig('perfil',1400,'over pf-photo')}<div class="wrap">
    ${P.nombre?`<div class="phead"><div class="avatar" aria-hidden="true">${esc(P.nombre.trim().charAt(0).toUpperCase())}</div><div><h2>${esc(P.nombre)}</h2><p>${P.ciudad?'Probando café desde '+esc(P.ciudad):'Probando café en Colombia'} · <button class="link" data-act="editPerfil">Editar</button></p></div></div>`
-    :`<div class="create"><h2>Crea tu perfil</h2><p class="meta">Con tu nombre personalizamos las recomendaciones. Por ahora se guarda solo en este dispositivo.</p>
-      <div class="row2"><div class="field"><label for="n-nombre">Nombre</label><input type="text" id="n-nombre" maxlength="40" autocomplete="given-name"></div><div class="field"><label for="n-ciudad">Ciudad</label><input type="text" id="n-ciudad" maxlength="40"></div></div>
+    :`<div class="create"><h2>Crea tu perfil</h2><p class="meta">Con tu nombre personalizamos las recomendaciones. El correo es para avisarte de lugares nuevos; por ahora todo se guarda solo en este dispositivo.</p>
+      <div class="row2"><div class="field"><label for="n-nombre">Nombre</label><input type="text" id="n-nombre" maxlength="40" autocomplete="given-name"></div><div class="field"><label for="n-ciudad">Ciudad</label><input type="text" id="n-ciudad" maxlength="40" autocomplete="address-level2"></div></div>
+      <div class="field"><label for="n-correo">Correo electrónico</label><input type="email" id="n-correo" maxlength="80" autocomplete="email" inputmode="email" placeholder="nombre@correo.com"></div>
       <button class="btn" data-act="crearPerfil">Crear perfil</button><button class="link" data-act="demo" style="margin-top:10px">O mira un perfil de ejemplo</button></div>`}
    ${P.demo?'<p class="note" style="margin-top:14px">Estás viendo un perfil de ejemplo con datos ficticios. <button class="link" data-act="salirDemo">Salir del ejemplo</button></p>':''}
    <div class="pf-grid"><div class="pf-a">
@@ -436,16 +511,13 @@ function renderPerfil(){
    <div class="panel">${ent.length?ent.map(e=>{const p=byId(e.pid);return `<div class="entry"><div class="eh"><h3>${esc(p?p.n:'Lugar')}</h3><time>${fmt(e.f)}</time></div>${hearts(e.r||3,e.id)}<div class="meta2"><span>${esc(e.cafe)}</span>${p?`<span>${TIPOS[p.t].one} · ${esc(p.m)}</span>`:''}</div>${e.notas.length?`<div class="tags">${e.notas.map(n=>`<span class="tag ro">${n}</span>`).join('')}</div>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<div><button class="mini danger" data-act="delEntry" data-id="${e.id}">Borrar</button></div></div>`}).join(''):'<div class="empty" style="margin:14px 0">Aún no tienes catas. Registra la primera desde la ficha de un lugar o con "Nueva cata".</div>'}</div>
    <div class="sec"><h2>Guardados</h2></div>
    <div class="list">${P.saved.map(byId).filter(Boolean).map(p=>cardHTML(p,distOf(p))).join('')||'<div class="empty">Guarda lugares desde su ficha y quedarán aquí.</div>'}</div>
-   <div class="sec"><h2>Privacidad y datos</h2></div>
+   <div class="sec"><h2>Avisos</h2></div>
    <div class="panel">
     <div class="sw2"><span>Avisarme de lugares nuevos<br><small>Cuando se sume una finca, un café o una asociación cerca</small></span><button role="switch" aria-checked="${P.notif.nuevas}" aria-label="Avisarme de lugares nuevos" data-act="notif" data-k="nuevas"></button></div>
-    <div class="sw2"><span>Resumen semanal<br><small>Un correo con tus catas y una sugerencia</small></span><button role="switch" aria-checked="${P.notif.semana}" aria-label="Resumen semanal" data-act="notif" data-k="semana"></button></div>
-   <div class="rowline"><span>Créditos de fotos<br><small style="color:var(--text-muted)">Autores en Unsplash</small></span><button class="mini" data-act="creditos">Ver</button></div>
-    <div class="rowline"><span>Exportar mi bitácora</span><button class="mini" data-act="exportar">Ver y copiar</button></div>
-    <div class="rowline"><span>Borrar mis datos</span><button class="mini danger" data-act="borrar">Borrar</button></div></div>
-   <div class="sec"><h2>Ajustes del prototipo</h2></div>
-   <div class="panel">    <div class="rowline"><span>Pregunta de inicio<br><small style="color:var(--text-muted)">${esc(ASK_LABEL[SET.ask])}</small></span><button class="mini" data-act="preguntas">Cambiar</button></div></div>
-   <p class="note">Tu bitácora es tuya. Puedes exportarla o borrarla cuando quieras, y no se comparte con fincas, cafés ni asociaciones.</p>${footHTML()}
+    <div class="sw2"><span>Resumen semanal<br><small>Un correo con tus catas y una sugerencia${P.correo?'':' (agrega tu correo en el perfil)'}</small></span><button role="switch" aria-checked="${P.notif.semana}" aria-label="Resumen semanal" data-act="notif" data-k="semana"></button></div></div>
+   <div class="sec"><h2>Más</h2></div>
+   <div class="menu" role="list" aria-label="Más opciones">${[['proposito','Qué es Fruto de la tierra'],['config','Configuración'],['terminos','Términos y condiciones'],['faq','Preguntas frecuentes']].map(([k,t])=>`<button data-act="page" data-p="${k}"><span>${t}</span><span class="chev" aria-hidden="true"></span></button>`).join('')}</div>
+   ${footHTML()}
    </div></div></div>`;
 }
 function sheetFuentes(){
@@ -474,7 +546,7 @@ async function renderMap(){
   }
   setTimeout(()=>LM.invalidateSize(),60);
   LLayer.clearLayers();MK={};
-  ps.forEach(({p})=>{const m=L.marker([p.la,p.lo],{icon:L.divIcon({className:'lpin',html:pinSvg(p.t,p.ej),iconSize:[30,40],iconAnchor:[15,39]}),title:p.n,keyboard:true,riseOnHover:true});m.on('click',()=>openFicha(p.id));LLayer.addLayer(m);MK[p.id]=m});
+  ps.forEach(({p})=>{const m=L.marker([p.la,p.lo],{icon:L.divIcon({className:'lpin',html:pinSvg(p.t,false),iconSize:[30,40],iconAnchor:[15,39]}),title:p.n,keyboard:true,riseOnHover:true});m.on('click',()=>openFicha(p.id));LLayer.addLayer(m);MK[p.id]=m});
   drawMe();
   if(LMuni){LM.removeLayer(LMuni);LMuni=null}
   if(state.loc){const fs=await loadMunis(),f=fs.find(x=>x.properties.m===state.loc.m&&x.properties.d===state.loc.d);
@@ -501,9 +573,10 @@ function showMe(){
 
 /* ---------- Hojas ---------- */
 function openSheet(html){const sh=$('#sheet');sh.innerHTML=`<div class="grab"></div><button class="xclose" data-act="cerrar" aria-label="Cerrar">×</button>${html}`;sh.classList.add('on');$('#scrim').classList.add('on');sh.scrollTop=0;const f=sh.querySelector('.btn,input,select');f&&f.focus({preventScroll:true})}
-function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');if(typeof selPin==='function')selPin(null)}
+function selPin(id){Object.entries(MK).forEach(([k,m])=>{const e=m.getElement&&m.getElement();if(e)e.classList.toggle('sel',k===id);m.setZIndexOffset(k===id?900:0)})}
 function openFicha(id){
-  const p=byId(id);if(!p)return;const k=distOf(p);
+  const p=byId(id);if(!p)return;const k=distOf(p);selPin(id);
   const go=p.la!=null?`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.n+', '+p.m+', Colombia')}`;
   const facts=p.ej||p.estado==='visitado'?`<div class="fact"><small>Altitud</small><b>${esc(p.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(p.var||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${p.dir!=null?p.dir+'%':'Por confirmar'}</b></div><div class="fact"><small>En la taza</small><b>${esc(p.notes||'Por confirmar')}</b></div>`
     :`<div class="fact"><small>Municipio</small><b>${esc(p.m)}</b></div><div class="fact"><small>Estado</small><b>${p.estado==='visitado'?'Visitado':'Pendiente de visita'}</b></div>`;
@@ -537,6 +610,7 @@ function sheetPerfil(){
   openSheet(`<h2>Editar perfil</h2>
    <div class="field"><label for="p-nombre">Nombre</label><input type="text" id="p-nombre" value="${esc(P.nombre)}" maxlength="40"></div>
    <div class="field"><label for="p-ciudad">Ciudad</label><input type="text" id="p-ciudad" value="${esc(P.ciudad)}" maxlength="40"></div>
+   <div class="field"><label for="p-correo">Correo electrónico</label><input type="email" id="p-correo" value="${esc(P.correo||'')}" maxlength="80" autocomplete="email" inputmode="email"></div>
    <button class="btn" data-act="guardarPerfil">Guardar cambios</button><button class="btn alt" data-act="cerrar">Cancelar</button>`);
 }
 function sheetSug(){
@@ -605,11 +679,11 @@ function act(a,el){
    case 'rate':{const v=+el.dataset.v;if(id==='new'){NEWR=v;$('#c-r').innerHTML=hearts(v,'new')}else{const e=P.entries.find(x=>x.id===id);if(e){e.r=v;saveP();el.parentElement.outerHTML=hearts(v,id)}}break}
    case 'guardarCata':{P.entries.push({id:'e'+Date.now(),f:new Date().toISOString().slice(0,10),pid:$('#c-lugar').value,cafe:$('#c-cafe').value.trim()||'Sin detalle',notas:selVals('c-notas'),r:NEWR,nota:$('#c-nota').value.trim()});saveP();closeSheet();refresh();toast('Cata guardada en tu bitácora');break}
    case 'delEntry':if(el.dataset.arm==='1'){P.entries=P.entries.filter(e=>e.id!==id);saveP();renderPerfil()}else{el.dataset.arm='1';el.textContent='Toca otra vez para borrar'}break;
-   case 'crearPerfil':{const n=$('#n-nombre').value.trim();if(!n){$('#n-nombre').focus();break}P.nombre=n;P.ciudad=$('#n-ciudad').value.trim();delete P.demo;saveP();renderPerfil();toast('Perfil creado');break}
+   case 'crearPerfil':{const n=$('#n-nombre').value.trim();if(!n){$('#n-nombre').focus();break}P.nombre=n;P.ciudad=$('#n-ciudad').value.trim();P.correo=($('#n-correo')||{value:''}).value.trim();delete P.demo;saveP();renderPerfil();toast('Perfil creado');break}
    case 'demo':P=DEMO();saveP();renderPerfil();break;
    case 'salirDemo':P=EMPTY();saveP();renderPerfil();break;
    case 'editPerfil':sheetPerfil();break;
-   case 'guardarPerfil':P.nombre=$('#p-nombre').value.trim();P.ciudad=$('#p-ciudad').value.trim();saveP();closeSheet();refresh();break;
+   case 'guardarPerfil':P.nombre=$('#p-nombre').value.trim();P.ciudad=$('#p-ciudad').value.trim();P.correo=$('#p-correo').value.trim();saveP();closeSheet();refresh();break;
    case 'pref':{const k=el.dataset.k;P[k]=k==='tostion'?el.dataset.v:+el.dataset.v;saveP();renderPerfil();break}
    case 'nota':{const n=el.dataset.n,i=P.notas.indexOf(n);i<0?P.notas.push(n):P.notas.splice(i,1);saveP();el.setAttribute('aria-pressed',i<0);break}
    case 'leida':{const i=P.lessons.indexOf(id);i<0?P.lessons.push(id):P.lessons.splice(i,1);saveP();const on=i<0,tk=$('#tk-'+id);tk.classList.toggle('on',on);tk.textContent=on?'✓':'';el.textContent=on?'Marcar como no leída':'Marcar como leída';const n=P.lessons.filter(x=>DB.lessons.some(l=>l.id===x)).length,t=DB.lessons.length||1;$('#lprog').textContent=`Llevas ${n} de ${t} lecciones`;$('#lpct').textContent=Math.round(n/t*100)+'%';$('#lbar').style.width=(n/t*100)+'%';break}
@@ -622,6 +696,7 @@ function act(a,el){
    case 'confirmarBorrar':P=EMPTY();saveP();DIAG=null;store.set('fruto.diag',null);state.loc=null;store.set('fruto.loc',null);applyTheme();renderLocBtn();closeSheet();show('hoy');break;
    case 'fuentes':sheetFuentes();break;
    case 'creditos':sheetCreditos();break;
+   case 'page':sheetPage(el.dataset.p);break;
    case 'setFont':SET.font=el.dataset.v;store.set('fruto.ajustes',SET);applyFont();sheetFuentes();refresh();break;
    case 'preguntas':sheetPreguntas();break;
    case 'setAsk':SET.ask=el.dataset.v;store.set('fruto.ajustes',SET);sheetPreguntas();refresh();break;
@@ -652,3 +727,42 @@ function sheetCreditos(){
    <div class="credlist">${Object.keys(PH).map(k=>`<div><img src="${phUrl(k,120)}" alt=""><span><b>${esc(PH[k].t)}</b><br>${phCredit(k)}</span></div>`).join('')}</div>
    <button class="btn alt" data-act="cerrar">Listo</button>`);
 }
+
+const PAGES={
+ proposito:()=>`<h2>Qué es Fruto de la tierra</h2>
+  <p class="para">Fruto de la tierra conecta a quienes toman café con la gente que lo cultiva. Te mostramos cafés de especialidad, fincas de pequeños productores y asociaciones cafeteras cerca de donde estás, para que el café colombiano se pruebe en su origen y se compre directo a quien lo produce.</p>
+  <p class="para">Empezamos con un piloto en Tena y Zipacón, en Cundinamarca, y lo vamos llevando a otras regiones cafeteras: Huila, Nariño, el Eje Cafetero y la Sierra Nevada.</p>
+  <p class="para">Cada lugar se visita antes de contar su historia. Mientras eso pasa, lo marcamos como "Pendiente de visita". Las historias se escriben con cada familia y solo se publican con su aprobación.</p>
+  <p class="para">No cobramos comisión a fincas, cafés ni asociaciones, y no intermediamos pagos: el trato es directo entre tú y ellos.</p>
+  <button class="btn alt" data-act="cerrar">Cerrar</button>`,
+ config:()=>`<h2>Configuración</h2>
+  <div class="menu">
+   <div class="rowline"><span>Ubicación<br><small>${state.loc?esc(deptShort(state.loc.m))+', '+esc(deptShort(state.loc.d)):'Sin elegir'}</small></span><button class="mini" data-act="loc">Cambiar</button></div>
+   <div class="rowline"><span>Exportar mi bitácora<br><small>Copia tus catas en texto</small></span><button class="mini" data-act="exportar">Ver y copiar</button></div>
+   <div class="rowline"><span>Créditos de fotos<br><small>Autores en Unsplash</small></span><button class="mini" data-act="creditos">Ver</button></div>
+   <div class="rowline"><span>Borrar mis datos<br><small>Perfil, catas y guardados de este dispositivo</small></span><button class="mini danger" data-act="borrar">Borrar</button></div>
+  </div>
+  <p class="meta" style="margin-top:14px">Tu bitácora es tuya. Se guarda en este dispositivo y no se comparte con fincas, cafés ni asociaciones.</p>
+  <p class="meta" style="margin-top:6px;font-size:12.5px">Prototipo, versión ${VERSION} · ${VERSION_FECHA}</p>
+  <button class="btn alt" data-act="cerrar">Listo</button>`,
+ terminos:()=>`<h2>Términos y condiciones</h2>
+  <p class="banner">Borrador para el prototipo. Antes del lanzamiento lo revisará un abogado.</p>
+  <h3 class="h3">1. Qué es este servicio</h3><p class="para">Fruto de la tierra es una guía para encontrar cafés, fincas y asociaciones cafeteras en Colombia. La app no vende café ni cobra por las visitas.</p>
+  <h3 class="h3">2. Información de los lugares</h3><p class="para">Los lugares marcados como "Pendiente de visita" vienen de datos públicos y todavía no los hemos visitado. Horarios, precios y servicios pueden cambiar: confírmalos con cada lugar antes de ir.</p>
+  <h3 class="h3">3. Compras y visitas</h3><p class="para">Cualquier compra, reserva o visita se acuerda directamente entre tú y la finca, el café o la asociación. Fruto de la tierra no participa en esos pagos ni responde por ellos.</p>
+  <h3 class="h3">4. Tus datos</h3><p class="para">Tu perfil, tus catas y tus guardados se quedan en este dispositivo. Si nos das tu correo, lo usaremos solo para los avisos que actives. Puedes borrar todo desde Configuración. Tratamos los datos personales según la Ley 1581 de 2012.</p>
+  <h3 class="h3">5. Propuestas de lugares</h3><p class="para">Cuando propones un lugar, guardamos el nombre, el municipio y la nota que escribas para revisarlo antes de publicarlo.</p>
+  <h3 class="h3">6. Fotos e historias</h3><p class="para">Las historias se publican con la aprobación de cada familia. Las fotos de referencia vienen de Unsplash y muestran el nombre de su autor.</p>
+  <button class="btn alt" data-act="cerrar">Cerrar</button>`,
+ faq:()=>`<h2>Preguntas frecuentes</h2><div class="faq">${[
+  ['¿Qué significa "Pendiente de visita"?','Que el lugar existe según datos públicos, pero todavía no hemos ido. Cuando lo visitemos, su ficha tendrá fotos propias, su historia y cómo es su café.'],
+  ['¿Cómo eligen los lugares?','Buscamos cafés de especialidad, fincas de pequeños productores y asociaciones en municipios cafeteros. Damos prioridad a quienes venden directo y reciben visitas.'],
+  ['¿Cobran comisión?','No. El contacto con cada lugar es directo, por WhatsApp o en persona, y lo que compres se lo pagas a ellos.'],
+  ['¿Cómo funciona la recomendación?','Usamos tus 4 respuestas, tu ubicación y lo que marques en "Mi gusto" para ordenar los lugares cercanos. Entre más catas registres, más fina se vuelve.'],
+  ['¿Dónde quedan mis datos?','En este dispositivo. Puedes exportar tu bitácora o borrarla cuando quieras desde Configuración.'],
+  ['¿Puedo proponer un lugar?','Sí. Desde Historias o desde la ficha de un lugar, toca "Proponer un lugar" y cuéntanos dónde queda.'],
+  ['¿En qué regiones están?','Cundinamarca, Huila, Nariño, el Eje Cafetero y la Sierra Nevada. El piloto empieza en Tena y Zipacón.']
+ ].map(([q,a])=>`<details class="les"><summary>${q}</summary><div class="in"><p>${a}</p></div></details>`).join('')}</div>
+  <button class="btn alt" data-act="cerrar" style="margin-top:14px">Cerrar</button>`
+};
+function sheetPage(k){if(PAGES[k])openSheet(PAGES[k]())}

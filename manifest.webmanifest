@@ -3,7 +3,7 @@
   "short_name": "Fruto",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F8F5EE",
+  "background_color": "#FFFFFF",
   "theme_color": "#2E4A38",
   "lang": "es",
   "icons": [
