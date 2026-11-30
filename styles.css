@@ -583,12 +583,6 @@ nav button svg{stroke-width:1.7}
 .hoy .rec{margin-top:26px}
 .ask .place{text-underline-offset:7px}
 /* Contraste sobre fotos */
-.rec.ph h2,.rec.ph p,.rec.ph .eyebrow{text-shadow:0 1px 10px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}
-.rec.ph .eyebrow{opacity:1;font-weight:600}
-.story .shade{background:linear-gradient(to top,rgba(8,12,10,.9) 0%,rgba(8,12,10,.55) 45%,rgba(8,12,10,.08) 80%)!important;opacity:1!important}
-.story .cap{text-shadow:0 1px 8px rgba(0,0,0,.5)}
-.terroir .veil{background:linear-gradient(to top,rgba(8,12,10,.86),rgba(8,12,10,.2));opacity:1;height:85%}
-.terroir .txt{text-shadow:0 1px 8px rgba(0,0,0,.5)}
 /* Pie */
 .flagheart{width:22px;height:20px;vertical-align:-4px;margin-left:3px}
 /* Diagnóstico: filas con ilustración */
@@ -684,3 +678,17 @@ details[open]>summary .chev{transform:rotate(-135deg);margin-bottom:-2px}
 .mcard dl{gap:10px 16px}
 .mcard dl div{background:none;border-radius:0;padding:0 0 6px;border-bottom:1px solid var(--line)}
 .wrap-chips{gap:6px}.wrap-chips .chip{padding:7px 11px}
+
+/* v10 · lista de lugares en texto, tacitas en el perfil */
+.quick{grid-template-columns:1fr 1fr;gap:0 18px;margin-top:14px;border-top:1px solid var(--line)}
+.qpick,.qpick:hover{padding:12px 2px;border-bottom:1px solid var(--line);gap:1px}
+.qpick b{font:600 16px/1.2 var(--display)}
+.qpick:hover b{color:var(--primary)}
+@media (min-width:700px){.quick{grid-template-columns:repeat(3,1fr)}}
+.beans button{width:30px;height:30px;padding:2px}
+.beans svg{stroke-width:1.6;stroke-linejoin:round}
+.beans button.on svg .cup{fill:var(--earth);stroke:var(--hero)}
+.beans button.on svg{color:var(--hero)}
+.pf-photo figcaption{font-size:11px}
+.beans button.on svg path{stroke:var(--hero)}
+.pf-photo figcaption{left:auto;right:12px;text-align:right}

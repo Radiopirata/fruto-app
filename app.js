@@ -1,3 +1,5 @@
+/* ?inicio en la dirección: vuelve a preguntar ubicación y las 4 preguntas (útil para mostrar la app) */
+try{const q=new URLSearchParams(location.search);if(q.has('inicio')){['fruto.loc','fruto.diag','fruto.onb'].forEach(k=>localStorage.removeItem(k));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
 /* Fruto de la tierra · prototipo funcional
    Contenido público: Supabase (departamentos, lugares, historias, lecciones, metodos).
    Perfil, catas, guardados y diagnóstico: por ahora en este dispositivo (localStorage). */
@@ -33,6 +35,7 @@ const PH={
  perfil:{id:'gqe0DtBVWOQ',img:'photo-1643886024300-122a18c9b297',a:'Falaq Lazuardi',u:'falaqkun',t:'Persona con sombrero tomando café'},
  espresso:{id:'So7cyDtlmls',img:'photo-1609050471053-8636409f9f5b',a:'Nathan Dumlao',u:'nate_dumlao',t:'Espresso'}
 };
+const REFPH={goldencoffe:'img/ref-tena-casa.jpg',tazadorada:'img/ref-tena-valle.jpg',cafedeorigen:'img/ref-amanecer.jpg',ceylan:'img/ref-montanas.jpg',atipicoz:'img/ref-jardin.jpg',aromas:'img/ref-atardecer-casa.jpg',delicias:'img/ref-papayos.jpg'};
 const LESSON_PH={especialidad:'taza',etiqueta:'costales','asociaciones-l':'asociacion',describir:'cata',molienda:'molino',cosecha:'cosecha',defectos:'fermento',tostiones:'leche'};
 const METHOD_PH={v60:'v60',chemex:'chemex',moka:'moka',prensa:'prensa',espresso:'espresso'};
 const phUrl=(k,w=800)=>`https://images.unsplash.com/${PH[k].img}?ixlib=rb-4.1.0&auto=format&fit=crop&w=${w}&q=70`;
@@ -58,7 +61,7 @@ const ASKS={
 };
 const ASK_LABEL={provoca:'¿Qué café te provoca hoy en…?',tomamos:'¿Dónde tomamos café hoy en…?',mano:'El café de…, a la mano',probar:'¿Qué café quieres probar en…?'};
 const SET=Object.assign({font:'literata',ask:'provoca'},store.get('fruto.ajustes')||{});SET.font='literata';SET.ask='provoca';
-const VERSION='0.5';const VERSION_FECHA='29 de noviembre de 2026';
+const VERSION='0.6';const VERSION_FECHA='29 de noviembre de 2026';
 function applyFont(){const f=FONTS[SET.font]||FONTS.literata;$('#fontDisplay').href=f[1];document.documentElement.style.setProperty('--display',f[2])}
 
 /* ---------- Datos ---------- */
@@ -99,7 +102,8 @@ const state={loc:store.get('fruto.loc'),f:'todos',tab:'hoy',locBusy:false,locErr
 const themeKey=()=>state.loc?(THEME_BY_DEPT[state.loc.d]||'cundinamarca'):'cundinamarca';
 const sceneKey=()=>state.loc&&state.loc.d==='Bogotá, D.C.'?'bogota':themeKey();
 function applyTheme(){const k=themeKey();if(k==='cundinamarca')delete $('#app').dataset.d;else $('#app').dataset.d=k}
-function setLoc(l,quiet){state.loc=l;store.set('fruto.loc',l);applyTheme();state.f='todos';if(!quiet)closeSheet();renderLocBtn();refresh()}
+function setLoc(l,quiet){state.loc=l;store.set('fruto.loc',l);applyTheme();state.f='todos';if(!quiet)closeSheet();renderLocBtn();refresh();
+  if(!DIAG&&!store.get('fruto.onb')){store.set('fruto.onb',1);setTimeout(()=>{show('hoy');openDiag()},450)}}
 function useGPS(then){
   if(!('geolocation' in navigator)){state.locErr='Este navegador no permite compartir la ubicación. Elige tu municipio.';refresh();return}
   state.locBusy=true;state.locErr='';refresh();
@@ -134,7 +138,7 @@ async function openLocSheet(){
    ${state.locErr?`<p class="warnline">${esc(state.locErr)}</p>`:''}
    <button class="btn" data-act="gps">Usar mi ubicación actual</button>
    <div class="field"><label for="msearch">O busca un municipio</label><input class="search" id="msearch" type="search" placeholder="Ej.: Tena, Pitalito, Salento" autocomplete="off"></div>
-   <div class="quick">${QUICK.map(([m,d],i)=>`<button class="qpick" data-act="pickMuni" data-m="${esc(m)}" data-d="${esc(d)}"><span class="qart">${reliefArt(i*7+3,THEME_BY_DEPT[d]||'cundinamarca')}</span><b>${esc(deptShort(m))}</b><small>${m===d?'Distrito Capital':esc(deptShort(d))}</small></button>`).join('')}</div>
+   <div class="quick">${QUICK.map(([m,d],i)=>`<button class="qpick" data-act="pickMuni" data-m="${esc(m)}" data-d="${esc(d)}"><b>${esc(deptShort(m))}</b><small>${m===d?'Distrito Capital':esc(deptShort(d))}</small></button>`).join('')}</div>
    <div class="mres" id="mres"></div>`);
   await loadMunis();
   const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -151,10 +155,10 @@ const METODOS=['V60','Chemex','AeroPress','Prensa francesa','Moka','Espresso','C
 const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const fmt=f=>{const [,m,d]=f.split('-');return +d+' '+MESES[+m-1]};
 const EMPTY=()=>({nombre:'',ciudad:'',correo:'',metodo:'V60',tostion:'Media',acidez:3,cuerpo:3,notas:[],explora:[],notif:{nuevas:true,semana:false},saved:[],lessons:[],sugs:[],entries:[]});
-const DEMO=()=>({nombre:'David',ciudad:'Bogotá',metodo:'V60',tostion:'Media',acidez:3,cuerpo:4,notas:['Panela','Chocolate','Cítricos'],explora:['Cundinamarca','Huila'],notif:{nuevas:true,semana:false},saved:['ej-tena'],lessons:['especialidad'],sugs:[],demo:true,
- entries:[{id:'e1',f:'2026-11-22',pid:'la-ceiba',cafe:'Lavado, Castillo',notas:['Panela','Cítricos'],r:5,nota:'Dulzor limpio y final largo. El mirador vale la visita.'},
-  {id:'e2',f:'2026-11-15',pid:'catalamonte',cafe:'Caturra de la casa',notas:['Panela','Nuez'],r:4,nota:'Cuerpo medio y mucha dulzura. Compré una bolsa directa.'},
-  {id:'e3',f:'2026-11-08',pid:'ej-tena',cafe:'Filtrado del día',notas:['Cacao'],r:3,nota:'Buen cuerpo, un poco amargo al final.'}]});
+const DEMO=()=>({nombre:'David',ciudad:'Bogotá',metodo:'V60',tostion:'Media',acidez:3,cuerpo:4,notas:['Panela','Chocolate','Cítricos'],explora:['Cundinamarca','Huila'],notif:{nuevas:true,semana:false},saved:['catalamonte'],lessons:['especialidad'],sugs:[],demo:true,
+ entries:[{id:'e1',f:'2026-11-22',pid:'tinto-niebla',cafe:'Filtrado de la casa',notas:['Panela','Cítricos'],r:5,nota:'Dulzor limpio y final largo. La vista con niebla vale la parada.'},
+  {id:'e2',f:'2026-11-15',pid:'catalamonte',cafe:'Café de la finca',notas:['Panela','Nuez'],r:4,nota:'Cuerpo medio y mucha dulzura. Compré una bolsa directa.'},
+  {id:'e3',f:'2026-11-08',pid:'goldencoffe',cafe:'Tinto del día',notas:['Cacao'],r:3,nota:'Buen cuerpo, un poco amargo al final.'}]});
 let P=(()=>{const s=store.get('fruto.perfil.v2');return s&&Array.isArray(s.entries)?s:EMPTY()})();
 const saveP=()=>store.set('fruto.perfil.v2',P);
 let DIAG=store.get('fruto.diag');
@@ -309,10 +313,10 @@ const ICON={
  mapa:'<path class="f" d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13L15 6.5z"/><path d="M9 4.5v13M15 6.5v13"/>',
  historias:'<path class="f" d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/>',
  aprende:'<path d="M12.5 4.5c-.3 2.8-1.6 5-3.6 6.8M12.5 4.5c.4 2.6 1.6 4.6 3.4 6"/><circle class="f" cx="8.2" cy="15" r="3.8"/><circle class="f" cx="16" cy="14.3" r="3.6"/><path class="f" d="M12.5 4.5c2.6-1.8 5.6-1.4 7.5.6-2.4 1.6-5.3 1.6-7.5-.6z"/>',
- perfil:'<path class="f" d="M8.3 6.4c.3-2.1 1.7-3.5 3.7-3.5s3.4 1.4 3.7 3.5z"/><path d="M3.2 7.1c2.5-1 5.4-1.4 8.8-1.4s6.3.4 8.8 1.4"/><circle class="f" cx="12" cy="10.8" r="3"/><path d="M4.5 21c0-4 3.3-6.2 7.5-6.2s7.5 2.2 7.5 6.2"/>',
+ perfil:'<circle class="f" cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
  cafe:'<path class="f" d="M5 9h11v4.6a5.4 5.4 0 0 1-5.4 5.4h-.2A5.4 5.4 0 0 1 5 13.6z"/><path d="M16 10.4h1.3a2.6 2.6 0 0 1 0 5.2h-1.8"/><path d="M3 21.2h15"/><path d="M8.6 2.6c-1 1.1.9 2.1-.1 3.3M12.4 2.6c-1 1.1.9 2.1-.1 3.3"/>',
  finca:'<path d="M3.5 20.5c4.5-1.2 9.5-5.6 13-15"/><path class="f" d="M8.6 15.4c-3.4.5-5.6-1-6.3-3.6 3.2-.6 5.4.9 6.3 3.6z"/><path class="f" d="M14.6 9.4c-.1-3.3 1.7-5.7 4.8-6.4.2 3.2-1.7 5.6-4.8 6.4z"/><circle class="c" cx="11.6" cy="17.4" r="2.2"/><circle class="c" cx="15.4" cy="14.4" r="2.2"/>',
- asociacion:'<path class="f" d="M7 8h10l1.9 9.4a3.4 3.4 0 0 1-3.3 4.1H8.4a3.4 3.4 0 0 1-3.3-4.1z"/><path d="M9.2 8c-.6-1.7-.2-3.3 1-4.4h3.6c1.2 1.1 1.6 2.7 1 4.4"/><circle class="c" cx="10" cy="14" r="1.35"/><circle class="c" cx="14" cy="14" r="1.35"/><circle class="c" cx="12" cy="17.3" r="1.35"/>'
+ asociacion:'<circle class="f" cx="8" cy="8" r="3"/><circle class="f" cx="16" cy="8" r="3"/><path d="M2 20c0-3 2.7-5 6-5s6 2 6 5"/><path d="M12.5 15.4c1-.3 2.2-.4 3.5-.4 3.3 0 6 2 6 5"/>'
 ,
  o_empiezo:'<ellipse class="f" cx="12" cy="12" rx="5.6" ry="8.2" transform="rotate(-28 12 12)"/><path d="M14.6 5.2c-3.4 2.6-4.6 8.6-2.4 13.8"/>',
  o_algo:'<path d="M12 21v-8.5"/><path class="f" d="M12 12.5c-4.5.4-7-1.8-7.5-5.5 4-.3 6.8 1.7 7.5 5.5z"/><path class="f" d="M12 15c3.8-.1 6.3-2.3 6.7-6-3.6-.1-6.1 2-6.7 6z"/><path d="M8 21h8"/>',
@@ -332,7 +336,7 @@ const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3
 const hearts=(n,id)=>`<span class="hearts" role="${id?'radiogroup':'img'}" aria-label="Calificación: ${n} de 5">${[1,2,3,4,5].map(i=>id?`<button class="${i<=n?'on':''}" data-act="rate" data-id="${id}" data-v="${i}" aria-label="${i} de 5">${HEART}</button>`:`<i class="${i<=n?'on':''}">${HEART}</i>`).join('')}</span>`;
 const TABS=[['hoy','Hoy'],['mapa','Mapa'],['historias','Historias'],['aprende','Aprende'],['perfil','Perfil']];
 const thumb=()=>`<svg viewBox="0 0 84 84" preserveAspectRatio="xMidYMid slice" class="land" aria-hidden="true"><rect width="84" height="84" style="fill:var(--hero)"/><circle class="sun" cx="62" cy="22" r="9"/><ellipse class="h1" cx="30" cy="78" rx="62" ry="34"/><ellipse class="h2" cx="64" cy="84" rx="48" ry="26"/><ellipse class="h3" cx="20" cy="96" rx="58" ry="26"/></svg>`;
-const imgFor=p=>p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:(PH[p.t]?`<img class="ref" src="${phUrl(p.t,240)}" alt="" loading="lazy">`:thumb());
+const imgFor=p=>p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:REFPH[p.id]?`<img class="ref" src="${REFPH[p.id]}" alt="" loading="lazy">`:(PH[p.t]?`<img class="ref" src="${phUrl(p.t,240)}" alt="" loading="lazy">`:thumb());
 const estado=p=>{const [c,l]=ESTADO[p.estado]||ESTADO.ejemplo;return `<span class="est ${c==='ej'?'ej':'re'}">${l}</span>`};
 const distOf=p=>state.loc&&p.la!=null?km(state.loc.la,state.loc.lo,p.la,p.lo):null;
 const near=tipo=>DB.places.filter(p=>tipo==='todos'||p.t===tipo).map(p=>({p,k:distOf(p)})).sort((a,b)=>(a.k??1e9)-(b.k??1e9));
@@ -402,7 +406,7 @@ function renderHoy(){
   const intents=[['cafe','Tomar un café','Cafés y tostadoras'],['finca','Visitar una finca','Pequeños productores'],['asociacion','Asociaciones','Compra a varias familias']];
   const st=DB.stories.filter(s=>s.d===dk).slice(0,4);
   const res=DIAG?diagResults(DIAG):null,top=res&&res[0];
-  const bgu=top?(top.p.foto?esc(top.p.foto):(PH[top.p.t]?phUrl(top.p.t,900):'')):'',bg=bgu?` style="background-image:linear-gradient(to top,rgba(10,14,12,.9) 0%,rgba(10,14,12,.62) 55%,rgba(10,14,12,.5) 100%),url(${bgu})"`:'';
+  const bgu=top?(top.p.foto?esc(top.p.foto):REFPH[top.p.id]?REFPH[top.p.id]:(PH[top.p.t]?phUrl(top.p.t,900):'')):'',bg=bgu?` style="background-image:linear-gradient(to top,rgba(12,18,14,.88),rgba(12,18,14,.25) 75%),url(${bgu})"`:'';
   const antojo=!DIAG?`<div class="rec"><span class="eyebrow">Tu café de hoy</span><h2>¿Antojo de un buen café colombiano${P.nombre?', '+esc(P.nombre):''}?</h2><p>Responde 4 preguntas y te armamos una selección a tu gusto, cerca de donde estás.</p><button class="btn" data-act="diag">Empezar →</button></div>`
    :`<div class="rec ${bg?'ph':''}"${bg}><span class="eyebrow">Tu café de hoy${P.nombre?', '+esc(P.nombre):''}</span><h2>${esc(top.p.n)}</h2><p>${esc(reasonOf(top,DIAG))}</p>
      <div class="row"><button class="btn" data-act="ficha" data-id="${top.p.id}">Ver el lugar</button><button class="btn ghost" data-act="diag">Cambiar respuestas</button></div></div>
@@ -442,7 +446,7 @@ function openStory(id){
   openSheet(`${s.img?`<img class="simg" src="${esc(s.img)}" alt="">`:`<div class="simg-art">${ilusC(360,270,seedOf(s.id),s.d)}</div>`}
    ${s.gal.length?`<div class="gal">${s.gal.map(g=>`<img src="${esc(g)}" alt="" loading="lazy">`).join('')}</div>`:''}
    <div class="tipo t-${s.kind}"><i></i>${TIPOS[s.kind]?TIPOS[s.kind].one:''} · ${esc(s.m)}</div><h2>${esc(s.nombre)}${s.lugar&&s.lugar!==s.nombre?' · '+esc(s.lugar):''}</h2><p class="meta">${esc(s.titulo)}</p>
-   ${s.borrador?'<div class="banner">Borrador de ejemplo. El texto definitivo se escribe con la familia después de la visita y con su aprobación.</div>':''}
+   ${s.borrador?'<div class="banner">Borrador. El texto definitivo se escribe con la familia y se publica con su aprobación.</div>':''}
    ${s.p.map(t=>`<p class="para">${esc(t)}</p>`).join('')}
    <div class="facts"><div class="fact"><small>Altitud</small><b>${esc(s.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(s.var||'Por confirmar')}</b></div><div class="fact"><small>Proceso</small><b>${esc(s.proc||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${s.dir!=null?s.dir+'%':'Por confirmar'}</b></div></div>
    ${s.notas?`<div class="why"><small>En la taza</small>${esc(s.notas)}</div>`:''}
@@ -485,9 +489,9 @@ function openLesson(id){show('aprende');const d=$('#les-'+id);if(d){const c=d.cl
 function renderPerfil(){
   const visD=new Set(P.entries.map(e=>(byId(e.pid)||{}).d).filter(Boolean));
   const ent=[...P.entries].sort((a,b)=>b.f.localeCompare(a.f));
-  const BEAN='<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6" ry="8.6" transform="rotate(-28 12 12)"/><path d="M14.8 4.9c-3.6 2.8-4.9 9-2.6 14.4"/></svg>';
+  const BEAN='<svg viewBox="0 0 24 24"><path class="cup" d="M4 8.5h12v4.8a5.2 5.2 0 0 1-5.2 5.2H9.2A5.2 5.2 0 0 1 4 13.3z"/><path d="M16 10h1.4a2.6 2.6 0 0 1 0 5.2H16"/><path d="M2.8 21h14.4"/></svg>';
   const scale=(k,n)=>`<span class="beans" role="radiogroup" aria-label="${k==='acidez'?'Acidez':'Cuerpo'}">${[1,2,3,4,5].map(i=>`<button class="${i<=n?'on':''}" role="radio" aria-checked="${i===n}" data-act="pref" data-k="${k}" data-v="${i}" aria-label="${i} de 5">${BEAN}</button>`).join('')}</span>`;
-  $('#v-perfil').innerHTML=`${phFig('perfil',1400,'over pf-photo')}<div class="wrap">
+  $('#v-perfil').innerHTML=`<figure class="ph over pf-photo"><img src="img/perfil-tena.jpg" alt="Atardecer sobre las montañas de Tena"><figcaption>Tena, Cundinamarca · Foto: Familia Moreno</figcaption></figure><div class="wrap">
    ${P.nombre?`<div class="phead"><div class="avatar" aria-hidden="true">${esc(P.nombre.trim().charAt(0).toUpperCase())}</div><div><h2>${esc(P.nombre)}</h2><p>${P.ciudad?'Probando café desde '+esc(P.ciudad):'Probando café en Colombia'} · <button class="link" data-act="editPerfil">Editar</button></p></div></div>`
     :`<div class="create"><h2>Crea tu perfil</h2><p class="meta">Con tu nombre personalizamos las recomendaciones. El correo es para avisarte de lugares nuevos; por ahora todo se guarda solo en este dispositivo.</p>
       <div class="row2"><div class="field"><label for="n-nombre">Nombre</label><input type="text" id="n-nombre" maxlength="40" autocomplete="given-name"></div><div class="field"><label for="n-ciudad">Ciudad</label><input type="text" id="n-ciudad" maxlength="40" autocomplete="address-level2"></div></div>
@@ -516,7 +520,7 @@ function renderPerfil(){
     <div class="sw2"><span>Avisarme de lugares nuevos<br><small>Cuando se sume una finca, un café o una asociación cerca</small></span><button role="switch" aria-checked="${P.notif.nuevas}" aria-label="Avisarme de lugares nuevos" data-act="notif" data-k="nuevas"></button></div>
     <div class="sw2"><span>Resumen semanal<br><small>Un correo con tus catas y una sugerencia${P.correo?'':' (agrega tu correo en el perfil)'}</small></span><button role="switch" aria-checked="${P.notif.semana}" aria-label="Resumen semanal" data-act="notif" data-k="semana"></button></div></div>
    <div class="sec"><h2>Más</h2></div>
-   <div class="menu" role="list" aria-label="Más opciones">${[['proposito','Qué es Fruto de la tierra'],['config','Configuración'],['terminos','Términos y condiciones'],['faq','Preguntas frecuentes']].map(([k,t])=>`<button data-act="page" data-p="${k}"><span>${t}</span><span class="chev" aria-hidden="true"></span></button>`).join('')}</div>
+   <div class="menu" role="list" aria-label="Más opciones">${[['proposito','Qué es Fruto de la tierra'],['compartir','Compartir la app'],['config','Configuración'],['terminos','Términos y condiciones'],['faq','Preguntas frecuentes']].map(([k,t])=>`<button data-act="page" data-p="${k}"><span>${t}</span><span class="chev" aria-hidden="true"></span></button>`).join('')}</div>
    ${footHTML()}
    </div></div></div>`;
 }
@@ -580,7 +584,7 @@ function openFicha(id){
   const go=p.la!=null?`https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.n+', '+p.m+', Colombia')}`;
   const facts=p.ej||p.estado==='visitado'?`<div class="fact"><small>Altitud</small><b>${esc(p.alt||'Por confirmar')}</b></div><div class="fact"><small>Variedad</small><b>${esc(p.var||'Por confirmar')}</b></div><div class="fact"><small>Compra directa</small><b>${p.dir!=null?p.dir+'%':'Por confirmar'}</b></div><div class="fact"><small>En la taza</small><b>${esc(p.notes||'Por confirmar')}</b></div>`
     :`<div class="fact"><small>Municipio</small><b>${esc(p.m)}</b></div><div class="fact"><small>Estado</small><b>${p.estado==='visitado'?'Visitado':'Pendiente de visita'}</b></div>`;
-  openSheet(`${p.foto?`<img class="simg" src="${esc(p.foto)}" alt="">`:(PH[p.t]?`${phFig(p.t,800,'simg-ph')}<p class="ref-note">Foto de referencia: todavía no tenemos fotos de este lugar.</p>`:'')}
+  openSheet(`${p.foto?`<img class="simg" src="${esc(p.foto)}" alt="">`:REFPH[p.id]?`<figure class="ph simg-ph"><img src="${REFPH[p.id]}" alt=""><figcaption>Paisaje de la región · Foto: Familia Moreno</figcaption></figure><p class="ref-note">Foto de referencia: todavía no tenemos fotos de este lugar.</p>`:(PH[p.t]?`${phFig(p.t,800,'simg-ph')}<p class="ref-note">Foto de referencia: todavía no tenemos fotos de este lugar.</p>`:'')}
    <div class="tipo t-${p.t}"><i></i>${TIPOS[p.t].one} · ${esc(p.m)}${k!=null?' · a '+fmtKm(k):''}</div><h2>${esc(p.n)}</h2>${estado(p)}
    <p class="meta" style="margin-top:10px">${esc(p.det)}</p>
    ${p.ofrece.length?`<div class="pill-o">${p.ofrece.map(o=>`<span>${esc(o)}</span>`).join('')}</div>`:''}
@@ -696,7 +700,8 @@ function act(a,el){
    case 'confirmarBorrar':P=EMPTY();saveP();DIAG=null;store.set('fruto.diag',null);state.loc=null;store.set('fruto.loc',null);applyTheme();renderLocBtn();closeSheet();show('hoy');break;
    case 'fuentes':sheetFuentes();break;
    case 'creditos':sheetCreditos();break;
-   case 'page':sheetPage(el.dataset.p);break;
+   case 'page':el.dataset.p==='compartir'?compartir():sheetPage(el.dataset.p);break;
+   case 'reiniciar':['fruto.loc','fruto.diag','fruto.onb'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});state.loc=null;DIAG=null;closeSheet();applyTheme();renderLocBtn();show('hoy');refresh();toast('Listo: la app volverá a preguntar tu ubicación y las 4 preguntas');break;
    case 'setFont':SET.font=el.dataset.v;store.set('fruto.ajustes',SET);applyFont();sheetFuentes();refresh();break;
    case 'preguntas':sheetPreguntas();break;
    case 'setAsk':SET.ask=el.dataset.v;store.set('fruto.ajustes',SET);sheetPreguntas();refresh();break;
@@ -740,6 +745,7 @@ const PAGES={
    <div class="rowline"><span>Ubicación<br><small>${state.loc?esc(deptShort(state.loc.m))+', '+esc(deptShort(state.loc.d)):'Sin elegir'}</small></span><button class="mini" data-act="loc">Cambiar</button></div>
    <div class="rowline"><span>Exportar mi bitácora<br><small>Copia tus catas en texto</small></span><button class="mini" data-act="exportar">Ver y copiar</button></div>
    <div class="rowline"><span>Créditos de fotos<br><small>Autores en Unsplash</small></span><button class="mini" data-act="creditos">Ver</button></div>
+   <div class="rowline"><span>Empezar de nuevo<br><small>Vuelve a preguntar la ubicación y las 4 preguntas. Tu perfil se mantiene.</small></span><button class="mini" data-act="reiniciar">Empezar</button></div>
    <div class="rowline"><span>Borrar mis datos<br><small>Perfil, catas y guardados de este dispositivo</small></span><button class="mini danger" data-act="borrar">Borrar</button></div>
   </div>
   <p class="meta" style="margin-top:14px">Tu bitácora es tuya. Se guarda en este dispositivo y no se comparte con fincas, cafés ni asociaciones.</p>
@@ -766,3 +772,9 @@ const PAGES={
   <button class="btn alt" data-act="cerrar" style="margin-top:14px">Cerrar</button>`
 };
 function sheetPage(k){if(PAGES[k])openSheet(PAGES[k]())}
+
+async function compartir(){
+  const url=location.origin+location.pathname,data={title:'Fruto de la tierra',text:'Encuentra café colombiano de especialidad, fincas y asociaciones cerca de ti.',url};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Enlace copiado: '+url)}catch(e){openSheet(`<h2>Compartir la app</h2><p class="meta">Copia este enlace y envíalo:</p><p class="para" style="word-break:break-all"><b>${esc(url)}</b></p><button class="btn alt" data-act="cerrar">Listo</button>`)}
+}
